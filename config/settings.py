@@ -12,6 +12,8 @@ Hosts all games in one project:
   - ``codenames``: real-time team word-association game
   - ``fcmanager``: two-player football squad-building and match simulation game
   - ``auction``: real-time multiplayer character auction game
+  - ``bilardo``: two-player billiards (3 cushion, 8-ball, 9-ball, straight)
+  - ``tetris`` : single-player classic Tetris (fully client-side)
 
 The games share a single PostgreSQL database and Redis instance.
 """
@@ -77,6 +79,7 @@ INSTALLED_APPS = [
     'fcmanager',
     'auction',
     'bilardo',
+    'tetris',
 ]
 
 MIDDLEWARE = [
@@ -328,6 +331,7 @@ LOGGING = {
         'codenames': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'fcmanager': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'auction': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'tetris': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
     },
 }
 

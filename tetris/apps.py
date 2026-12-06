@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class TetrisConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'tetris'
+    verbose_name = 'Tetris'

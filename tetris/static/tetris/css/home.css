@@ -1,0 +1,444 @@
+/* ==========================================================================
+   Tetris — ana sayfa (lobi)
+   theme.css ve core/css/home.css üzerine yalnızca bu sayfaya özel eklemeler.
+   ========================================================================== */
+
+.tetris-home-page {
+    background-color: var(--color-bg);
+    background-image:
+        radial-gradient(880px 540px at 12% -8%, rgba(34, 211, 238, 0.14), transparent 62%),
+        radial-gradient(820px 520px at 92% 2%, rgba(168, 85, 247, 0.16), transparent 60%),
+        radial-gradient(720px 480px at 50% 114%, rgba(34, 197, 94, 0.07), transparent 62%),
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(11, 16, 32, 0.9), rgba(11, 16, 32, 0.97));
+    background-size: auto, auto, auto, 56px 56px, 56px 56px, auto;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+.tetris-home {
+    position: relative;
+}
+
+/* ---------- Başlık ---------- */
+.tetris-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 5px 13px;
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    border-radius: 999px;
+    background: linear-gradient(120deg, rgba(34, 211, 238, 0.12), rgba(168, 85, 247, 0.14));
+    color: #a5f3fc;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.tetris-kicker::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #67e8f9, #a78bfa);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
+}
+
+.tetris-header h1 {
+    letter-spacing: -0.045em;
+}
+
+/* ---------- Ayar kartı ---------- */
+.tetris-setup {
+    gap: 20px;
+}
+
+.setup-row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.setup-value {
+    color: #67e8f9;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+/* Seviye 1–10 ızgarası */
+.tetris-level-group {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.tetris-level-group .choice-chip {
+    min-width: 0;
+    padding: 11px 0;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+.tetris-level-group .choice-chip.selected {
+    transform: translateY(-1px);
+    box-shadow:
+        0 0 0 1px rgba(34, 211, 238, 0.32),
+        0 10px 20px -14px rgba(34, 211, 238, 0.9);
+}
+
+/* Hayalet taş / ses aç-kapa */
+.tetris-toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.tetris-toggle .choice-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.tetris-toggle .choice-chip {
+    min-width: 0;
+    padding: 10px 8px;
+}
+
+/* ---------- Rekor kutusu ---------- */
+.tetris-best-box {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 18px;
+    overflow: hidden;
+    padding: 17px 20px;
+    border: 1px solid rgba(124, 92, 252, 0.28);
+    border-radius: var(--radius-md);
+    background:
+        radial-gradient(130% 160% at 0% 0%, rgba(124, 92, 252, 0.18), rgba(11, 16, 32, 0.55) 62%);
+}
+
+.tetris-best-box::after {
+    content: '';
+    position: absolute;
+    top: -26px;
+    right: -16px;
+    width: 92px;
+    height: 92px;
+    border: 1px solid rgba(34, 211, 238, 0.16);
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(168, 85, 247, 0.1));
+    transform: rotate(16deg);
+    pointer-events: none;
+}
+
+.tetris-best-main {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.tetris-best-label {
+    color: var(--color-text-secondary);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.tetris-best-score {
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: clamp(1.7rem, 4vw, 2.15rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-shadow: 0 0 22px rgba(34, 211, 238, 0.3);
+}
+
+.tetris-best-meta {
+    position: relative;
+    z-index: 1;
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    text-align: right;
+}
+
+/* ---------- Başlat ---------- */
+.tetris-start {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tetris-start-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 58px;
+    overflow: hidden;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+}
+
+.tetris-start-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, 0.18) 50%, transparent 68%);
+    transform: translateX(-120%);
+    transition: transform 0.6s var(--ease);
+    pointer-events: none;
+}
+
+.tetris-start-btn:hover::before {
+    transform: translateX(120%);
+}
+
+.tetris-start-btn::after {
+    content: '\2192';
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform 0.18s var(--ease);
+}
+
+.tetris-start-btn:hover::after {
+    transform: translateX(3px);
+}
+
+.tetris-start-note {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/* ---------- Nasıl oynanır ---------- */
+.tetris-how {
+    padding-top: 14px;
+    border-top: 1px dashed var(--color-border);
+}
+
+.tetris-how summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: 100%;
+    color: #a5b4fc;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.18s ease;
+}
+
+.tetris-how summary::-webkit-details-marker {
+    display: none;
+}
+
+.tetris-how summary::before {
+    content: '?';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid rgba(124, 92, 252, 0.38);
+    border-radius: 50%;
+    background: rgba(124, 92, 252, 0.12);
+    color: #c4b5fd;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.tetris-how summary:hover {
+    color: #c4b5fd;
+}
+
+.tetris-how[open] summary {
+    margin-bottom: 10px;
+    color: #c4b5fd;
+}
+
+.tetris-how-panel {
+    padding: 12px 14px;
+    border-left: 2px solid rgba(34, 211, 238, 0.4);
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+    background: rgba(34, 211, 238, 0.05);
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+    line-height: 1.65;
+}
+
+.tetris-how-panel kbd {
+    display: inline-block;
+    min-width: 20px;
+    padding: 1px 6px;
+    border: 1px solid var(--color-border-strong);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: #182135;
+    color: #e2e8f0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/* ---------- Özellik kartları ---------- */
+.tetris-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 26px;
+}
+
+.tetris-feature {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgba(11, 16, 32, 0.48);
+    transition: transform 0.24s var(--ease), border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.tetris-feature:hover {
+    transform: translateY(-3px);
+    border-color: rgba(34, 211, 238, 0.3);
+    box-shadow: 0 20px 40px -28px rgba(2, 6, 23, 0.95);
+}
+
+.tetris-feature-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 4px;
+    border: 1px solid rgba(34, 211, 238, 0.18);
+    border-radius: 12px;
+    background: rgba(34, 211, 238, 0.08);
+}
+
+.tetris-feature-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.tetris-feature:nth-child(2) .tetris-feature-icon {
+    border-color: rgba(168, 85, 247, 0.22);
+    background: rgba(168, 85, 247, 0.1);
+}
+
+.tetris-feature:nth-child(3) .tetris-feature-icon {
+    border-color: rgba(34, 197, 94, 0.22);
+    background: rgba(34, 197, 94, 0.09);
+}
+
+.tetris-feature h2 {
+    color: var(--color-text);
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.tetris-feature p {
+    color: var(--color-text-secondary);
+    font-size: 0.84rem;
+    line-height: 1.6;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .tetris-level-group {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .tetris-toggle-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .tetris-feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tetris-feature {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 560px) {
+    .tetris-setup {
+        gap: 17px;
+    }
+
+    .tetris-level-group {
+        gap: 5px;
+    }
+
+    .tetris-level-group .choice-chip {
+        padding: 10px 0;
+        font-size: 0.9rem;
+    }
+
+    .tetris-best-box {
+        padding: 15px 16px;
+    }
+
+    .tetris-best-meta {
+        flex-basis: 100%;
+        margin-left: 0;
+        text-align: left;
+    }
+
+    .tetris-start-btn {
+        min-height: 54px;
+        font-size: 0.92rem;
+        letter-spacing: 0.07em;
+    }
+
+    .tetris-start-note {
+        font-size: 0.76rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tetris-feature,
+    .tetris-start-btn::before,
+    .tetris-start-btn::after,
+    .tetris-level-group .choice-chip,
+    .tetris-how summary {
+        transition: none !important;
+    }
+
+    .tetris-feature:hover,
+    .tetris-level-group .choice-chip.selected {
+        transform: none;
+    }
+
+    .tetris-start-btn:hover::before {
+        transform: translateX(-120%);
+    }
+}

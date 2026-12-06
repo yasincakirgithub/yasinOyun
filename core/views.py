@@ -141,6 +141,22 @@ GAMES = [
         "image_height": 768,
     },
     {
+        "slug": "tetris",
+        "url_name": "tetris:home",
+        "title": "Tetris",
+        "description": (
+            "Klasik blok oyunu tek kişilik. Parçaları döndür, satırları "
+            "temizle, seviye atla ve kendi rekorunu kır."
+        ),
+        "tag": "Arcade",
+        "tone": "cyan",
+        "players": "1 oyuncu",
+        "mode": "Tek kişilik",
+        "image": "core/img/tetris.svg",
+        "image_width": 1600,
+        "image_height": 900,
+    },
+    {
         "slug": "auction",
         "url_name": "auction:home",
         "title": "Character Auction",

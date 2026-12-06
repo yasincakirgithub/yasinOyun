@@ -1,0 +1,138 @@
+{% load static static_version %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tetris - Tek Kişilik Klasik Blok Oyunu</title>
+    <meta name="description" content="Klasik Tetris'i tek kişilik oyna. Blokları döndür, satırları temizle, seviye atla ve rekorunu kır. Klavye ve dokunmatik kontrollerle tamamen tarayıcında, internet bağlantısı gerekmeden.">
+    <meta name="theme-color" content="#0B1020">
+    <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/theme.css' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/home.css' %}">
+    <link rel="stylesheet" href="{% static_v 'tetris/css/home.css' %}">
+</head>
+<body class="tetris-home-page">
+    {% include 'core/_navbar.html' %}
+    <div id="main" tabindex="-1" class="game-container tetris-home">
+        <a class="game-back" href="{% url 'core:games' %}">Tüm Oyunlar</a>
+
+        <div class="game-header tetris-header">
+            <span class="tetris-kicker">Tek kişilik klasik</span>
+            <h1>Tetris</h1>
+            <p>Blokları döndür, satırları temizle, seviye atla ve rekorunu kır. Tek kişilik, çevrimdışı ve tamamen tarayıcında çalışır.</p>
+        </div>
+
+        <div class="setup-card tetris-setup">
+            <div class="setup-row">
+                <div class="setup-row-head">
+                    <span class="setup-label" id="level-label">Başlangıç seviyesi</span>
+                    <span class="setup-value" id="home-level-value">Seviye {{ default_level }}</span>
+                </div>
+                <div class="choice-group tetris-level-group" role="group" aria-labelledby="level-label">
+                    {% for level in levels %}
+                    <button type="button"
+                            class="choice-chip{% if level == default_level %} selected{% endif %}"
+                            data-level="{{ level }}"
+                            aria-label="Seviye {{ level }}"
+                            aria-pressed="{% if level == default_level %}true{% else %}false{% endif %}">{{ level }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="tetris-toggle-grid">
+                <div class="setup-row tetris-toggle">
+                    <span class="setup-label" id="ghost-label">Hayalet taş</span>
+                    <div class="choice-group" role="group" aria-labelledby="ghost-label">
+                        <button type="button" class="choice-chip selected" data-ghost="1" aria-pressed="true">Açık</button>
+                        <button type="button" class="choice-chip" data-ghost="0" aria-pressed="false">Kapalı</button>
+                    </div>
+                </div>
+
+                <div class="setup-row tetris-toggle">
+                    <span class="setup-label" id="sound-label">Ses</span>
+                    <div class="choice-group" role="group" aria-labelledby="sound-label">
+                        <button type="button" class="choice-chip selected" data-sound="1" aria-pressed="true">Açık</button>
+                        <button type="button" class="choice-chip" data-sound="0" aria-pressed="false">Kapalı</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tetris-best-box">
+                <div class="tetris-best-main">
+                    <span class="tetris-best-label">Kişisel rekor</span>
+                    <strong class="tetris-best-score" id="home-best">0</strong>
+                </div>
+                <p class="tetris-best-meta" id="home-best-meta">Henüz rekor yok</p>
+            </div>
+
+            <div class="tetris-start">
+                <a id="start-btn" class="game-btn tetris-start-btn" href="{% url 'tetris:play' %}">OYUNA BAŞLA</a>
+                <p class="tetris-start-note">Tamamen tarayıcında çalışır, internet bağlantısı gerekmez. Tek kişilik.</p>
+            </div>
+
+            <details class="tetris-how">
+                <summary>Nasıl oynanır? · klavye kısayolları</summary>
+                <div class="tetris-how-panel">
+                    <p>Parçayı <kbd>&larr;</kbd> <kbd>&rarr;</kbd> ile hareket ettir, <kbd>&uarr;</kbd> veya <kbd>X</kbd> ile döndür. <kbd>Boşluk</kbd> sert düşüş, <kbd>C</kbd> parçayı saklama, <kbd>P</kbd> duraklatma. Dokunmatik ekranda ekran altındaki büyük butonları kullanabilirsin.</p>
+                </div>
+            </details>
+        </div>
+
+        <section class="tetris-feature-grid" aria-label="Tetris özellikleri">
+            <article class="tetris-feature">
+                <span class="tetris-feature-icon" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none">
+                        <rect x="4" y="6" width="9" height="9" rx="2" fill="#22d3ee"/>
+                        <rect x="15" y="6" width="9" height="9" rx="2" fill="#facc15"/>
+                        <rect x="26" y="6" width="9" height="9" rx="2" fill="#a855f7"/>
+                        <rect x="4" y="17" width="9" height="9" rx="2" fill="#22c55e"/>
+                        <rect x="15" y="17" width="9" height="9" rx="2" fill="#ef4444"/>
+                        <rect x="26" y="17" width="9" height="9" rx="2" fill="#3b82f6"/>
+                        <rect x="15" y="28" width="9" height="9" rx="2" fill="#f97316"/>
+                    </svg>
+                </span>
+                <h2>7'li torba rastgelelik</h2>
+                <p>Her parça yedi blokluk torbadan gelir. Aynı şekil arka arkaya yığılmaz, dağılım adil kalır.</p>
+            </article>
+
+            <article class="tetris-feature">
+                <span class="tetris-feature-icon" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none">
+                        <rect x="9" y="4" width="10" height="10" rx="2" fill="#a855f7"/>
+                        <rect x="21" y="4" width="10" height="10" rx="2" fill="#a855f7"/>
+                        <rect x="9" y="16" width="10" height="10" rx="2" fill="#a855f7"/>
+                        <rect x="21" y="16" width="10" height="10" rx="2" fill="#a855f7"/>
+                        <rect x="9" y="28" width="10" height="9" rx="2" stroke="#67e8f9" stroke-width="1.6" stroke-dasharray="3 2"/>
+                        <rect x="21" y="28" width="10" height="9" rx="2" stroke="#67e8f9" stroke-width="1.6" stroke-dasharray="3 2"/>
+                    </svg>
+                </span>
+                <h2>Hayalet taş &amp; sıradaki 3 parça</h2>
+                <p>Parçanın düşeceği yeri hayalet taşla gör, sıradaki üç parçayı önceden planla.</p>
+            </article>
+
+            <article class="tetris-feature">
+                <span class="tetris-feature-icon" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none">
+                        <rect x="3" y="11" width="34" height="20" rx="4" stroke="#22c55e" stroke-width="1.8"/>
+                        <rect x="7" y="15" width="6" height="5" rx="1.4" fill="#22c55e" fill-opacity=".8"/>
+                        <rect x="15" y="15" width="6" height="5" rx="1.4" fill="#22c55e" fill-opacity=".55"/>
+                        <rect x="23" y="15" width="6" height="5" rx="1.4" fill="#22c55e" fill-opacity=".8"/>
+                        <rect x="11" y="23" width="18" height="4" rx="2" fill="#22c55e" fill-opacity=".45"/>
+                    </svg>
+                </span>
+                <h2>Klavye + dokunmatik</h2>
+                <p>Masaüstünde ok tuşları ve kısayollar, mobilde tek dokunuşluk kontroller. İkisi de hazır.</p>
+            </article>
+        </section>
+
+        {% include 'core/_comments.html' with comments_game='tetris' %}
+
+        <div class="footer">
+            <p>&copy; 2026 Tetris — Tek kişilik klasik blok oyunu</p>
+        </div>
+    </div>
+
+    <script src="{% static_v 'tetris/js/home.js' %}"></script>
+</body>
+</html>

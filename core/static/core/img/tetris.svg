@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="tetris-svg-title">
+    <title id="tetris-svg-title">Tetris — renkli tetromino blokları</title>
+
+    <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#0b1020"/>
+            <stop offset="0.55" stop-color="#0f172a"/>
+            <stop offset="1" stop-color="#111827"/>
+        </linearGradient>
+
+        <radialGradient id="vignette" cx="0.5" cy="0.42" r="0.78">
+            <stop offset="0.45" stop-color="#05070f" stop-opacity="0"/>
+            <stop offset="1" stop-color="#05070f" stop-opacity="0.6"/>
+        </radialGradient>
+
+        <radialGradient id="glow-cyan" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#22d3ee" stop-opacity="0.22"/>
+            <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glow-purple" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#a855f7" stop-opacity="0.2"/>
+            <stop offset="1" stop-color="#a855f7" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glow-green" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#22c55e" stop-opacity="0.13"/>
+            <stop offset="1" stop-color="#22c55e" stop-opacity="0"/>
+        </radialGradient>
+
+        <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+            <path d="M80 0H0V80" fill="none" stroke="#94a3b8" stroke-opacity="0.07" stroke-width="1"/>
+        </pattern>
+
+        <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+            <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.05"/>
+            <stop offset="1" stop-color="#000000" stop-opacity="0.16"/>
+        </linearGradient>
+
+        <linearGradient id="textGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#f8fafc"/>
+            <stop offset="0.55" stop-color="#a5f3fc"/>
+            <stop offset="1" stop-color="#c4b5fd"/>
+        </linearGradient>
+
+        <linearGradient id="g-cyan" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#67e8f9"/>
+            <stop offset="1" stop-color="#06b6d4"/>
+        </linearGradient>
+        <linearGradient id="g-yellow" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fde68a"/>
+            <stop offset="1" stop-color="#eab308"/>
+        </linearGradient>
+        <linearGradient id="g-purple" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d8b4fe"/>
+            <stop offset="1" stop-color="#7e22ce"/>
+        </linearGradient>
+        <linearGradient id="g-green" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#86efac"/>
+            <stop offset="1" stop-color="#15803d"/>
+        </linearGradient>
+        <linearGradient id="g-red" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fca5a5"/>
+            <stop offset="1" stop-color="#b91c1c"/>
+        </linearGradient>
+        <linearGradient id="g-blue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#93c5fd"/>
+            <stop offset="1" stop-color="#1d4ed8"/>
+        </linearGradient>
+        <linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fdba74"/>
+            <stop offset="1" stop-color="#c2410c"/>
+        </linearGradient>
+
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="7" result="blur"/>
+            <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+
+        <g id="piece-i" fill="url(#g-cyan)" stroke="#cffafe" stroke-opacity="0.45" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="78" y="0" width="74" height="74" rx="12"/>
+            <rect x="156" y="0" width="74" height="74" rx="12"/>
+            <rect x="234" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="156" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="234" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+
+        <g id="piece-o" fill="url(#g-yellow)" stroke="#fef3c7" stroke-opacity="0.45" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="78" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="78" width="74" height="74" rx="12"/>
+            <rect x="78" y="78" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="0" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+
+        <g id="piece-t" fill="url(#g-purple)" stroke="#e9d5ff" stroke-opacity="0.45" stroke-width="2">
+            <rect x="78" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="78" width="74" height="74" rx="12"/>
+            <rect x="78" y="78" width="74" height="74" rx="12"/>
+            <rect x="156" y="78" width="74" height="74" rx="12"/>
+            <rect x="78" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="0" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="156" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+
+        <g id="piece-s" fill="url(#g-green)" stroke="#dcfce7" stroke-opacity="0.45" stroke-width="2">
+            <rect x="78" y="0" width="74" height="74" rx="12"/>
+            <rect x="156" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="78" width="74" height="74" rx="12"/>
+            <rect x="78" y="78" width="74" height="74" rx="12"/>
+            <rect x="78" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="156" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="0" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+
+        <g id="piece-z" fill="url(#g-red)" stroke="#fee2e2" stroke-opacity="0.45" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="78" y="0" width="74" height="74" rx="12"/>
+            <rect x="78" y="78" width="74" height="74" rx="12"/>
+            <rect x="156" y="78" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="156" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+
+        <g id="piece-j" fill="url(#g-blue)" stroke="#dbeafe" stroke-opacity="0.45" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="78" width="74" height="74" rx="12"/>
+            <rect x="78" y="78" width="74" height="74" rx="12"/>
+            <rect x="156" y="78" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="0" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="156" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+
+        <g id="piece-l" fill="url(#g-orange)" stroke="#ffedd5" stroke-opacity="0.45" stroke-width="2">
+            <rect x="156" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="78" width="74" height="74" rx="12"/>
+            <rect x="78" y="78" width="74" height="74" rx="12"/>
+            <rect x="156" y="78" width="74" height="74" rx="12"/>
+            <rect x="156" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="0" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="78" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+            <rect x="156" y="78" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+
+        <g id="block-cyan" fill="url(#g-cyan)" stroke="#cffafe" stroke-opacity="0.4" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+        <g id="block-yellow" fill="url(#g-yellow)" stroke="#fef3c7" stroke-opacity="0.4" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+        <g id="block-purple" fill="url(#g-purple)" stroke="#e9d5ff" stroke-opacity="0.4" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+        <g id="block-green" fill="url(#g-green)" stroke="#dcfce7" stroke-opacity="0.4" stroke-width="2">
+            <rect x="0" y="0" width="74" height="74" rx="12"/>
+            <rect x="0" y="0" width="74" height="74" rx="12" fill="url(#gloss)" stroke="none"/>
+        </g>
+    </defs>
+
+    <!-- Arka plan -->
+    <rect width="1600" height="900" fill="url(#bg)"/>
+    <rect width="1600" height="900" fill="url(#grid)"/>
+    <ellipse cx="720" cy="360" rx="540" ry="430" fill="url(#glow-cyan)"/>
+    <ellipse cx="1090" cy="280" rx="470" ry="390" fill="url(#glow-purple)"/>
+    <ellipse cx="700" cy="660" rx="440" ry="300" fill="url(#glow-green)"/>
+    <rect width="1600" height="900" fill="url(#vignette)"/>
+
+    <!-- Dekoratif dış hatlar -->
+    <g fill="none" stroke="#94a3b8" stroke-opacity="0.1" stroke-width="3">
+        <rect x="210" y="360" width="152" height="152" rx="22"/>
+        <path d="M1310 190h230v70h-70v70h-90v-70h-70z"/>
+        <rect x="1320" y="650" width="152" height="152" rx="22" transform="rotate(-12 1396 726)"/>
+    </g>
+
+    <!-- Serbest düşen tek bloklar -->
+    <g opacity="0.55" filter="url(#glow)">
+        <g transform="translate(418 198) rotate(16)"><use href="#block-cyan"/></g>
+        <g transform="translate(1352 170) rotate(-14)"><use href="#block-purple"/></g>
+        <g transform="translate(430 606) rotate(10)"><use href="#block-green"/></g>
+        <g transform="translate(1270 640) rotate(-18)"><use href="#block-yellow"/></g>
+    </g>
+
+    <!-- Tetromino kolajı -->
+    <g filter="url(#glow)">
+        <g transform="translate(610 110) rotate(-6 115 76)"><use href="#piece-t"/></g>
+        <g transform="translate(900 90) rotate(-7 154 37)"><use href="#piece-i"/></g>
+        <g transform="translate(560 300) rotate(10 76 76)"><use href="#piece-o"/></g>
+        <g transform="translate(760 310) rotate(-8 115 76)"><use href="#piece-s"/></g>
+        <g transform="translate(1030 260) rotate(8 115 76)"><use href="#piece-z"/></g>
+        <g transform="translate(560 500) rotate(-10 115 76)"><use href="#piece-j"/></g>
+        <g transform="translate(880 500) rotate(9 115 76)"><use href="#piece-l"/></g>
+    </g>
+
+    <!-- Alt yazı -->
+    <ellipse cx="800" cy="790" rx="430" ry="92" fill="url(#glow-purple)"/>
+    <text x="790" y="798" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="128" font-weight="800" letter-spacing="20" fill="url(#textGrad)">TETRIS</text>
+    <text x="795" y="852" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="10" fill="#94a3b8">TEK KİŞİLİK · KLASİK</text>
+</svg>

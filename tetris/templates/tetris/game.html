@@ -1,0 +1,162 @@
+{% load static static_version %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tetris — Tek Kişilik Klasik Blok Oyunu</title>
+    <meta name="description" content="Klasik Tetris'i tek kişilik oyna. Blokları döndür, satırları temizle, seviye atla ve rekorunu kır. Klavye ve dokunmatik kontrollerle tamamen tarayıcıda.">
+    <meta name="theme-color" content="#0B1020">
+    <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/theme.css' %}">
+    <link rel="stylesheet" href="{% static_v 'tetris/css/game.css' %}">
+</head>
+<body class="tetris-game-page"
+      data-start-level="{{ start_level|default:1 }}"
+      data-ghost="{{ ghost|default:'1' }}"
+      data-sound="{{ sound|default:'1' }}">
+    {% include 'core/_navbar.html' %}
+
+    <main id="main" class="tetris-shell" tabindex="-1">
+        <header class="tetris-topbar">
+            <div class="tetris-topbar-left">
+                <a class="game-back" href="{% url 'tetris:home' %}">Tetris</a>
+                <span class="tetris-mode-badge">Klasik</span>
+                <span class="tetris-best-inline">Rekor <strong id="top-best">0</strong></span>
+            </div>
+            <div class="tetris-topbar-right">
+                <span class="connection-pill">
+                    <i aria-hidden="true"></i><span>Tek kişilik</span>
+                </span>
+                <button id="help-btn" class="ghost-btn small" type="button" aria-expanded="false" aria-controls="keys-panel">Kontroller</button>
+                <button id="pause-btn" class="ghost-btn small" type="button">Duraklat</button>
+                <button id="restart-btn" class="ghost-btn small" type="button">Yeniden Başlat</button>
+            </div>
+        </header>
+
+        <section class="tetris-layout" aria-label="Tetris oyun alanı">
+            <aside class="tetris-side tetris-side-left">
+                <article class="tetris-panel hold-panel">
+                    <h2 class="panel-title">Sakla</h2>
+                    <div class="canvas-slot canvas-slot-hold">
+                        <canvas id="hold-canvas" width="120" height="120" aria-label="Saklanan parça"></canvas>
+                    </div>
+                    <p class="panel-hint">C / Shift</p>
+                </article>
+
+                <article class="tetris-panel stats-panel" aria-label="Oyun istatistikleri">
+                    <div class="stat-row stat-row-hero">
+                        <span class="stat-label">Skor</span>
+                        <strong class="stat-value" id="score-value">0</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Rekor</span>
+                        <strong class="stat-value" id="best-value">0</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Seviye</span>
+                        <strong class="stat-value" id="level-value">1</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Satır</span>
+                        <strong class="stat-value" id="lines-value">0</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Combo</span>
+                        <strong class="stat-value" id="combo-value">0</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Süre</span>
+                        <strong class="stat-value" id="time-value">00:00</strong>
+                    </div>
+                </article>
+
+                <article class="tetris-panel keys-panel" id="keys-panel">
+                    <h2 class="panel-title">Kontroller</h2>
+                    <dl class="keys-list">
+                        <div><dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Hareket</dd></div>
+                        <div><dt><kbd>&darr;</kbd></dt><dd>Yumuşak düşüş</dd></div>
+                        <div><dt><kbd>&uarr;</kbd> <kbd>X</kbd></dt><dd>Sağa döndür</dd></div>
+                        <div><dt><kbd>Z</kbd></dt><dd>Sola döndür</dd></div>
+                        <div><dt><kbd>Boşluk</kbd></dt><dd>Sert düşüş</dd></div>
+                        <div><dt><kbd>C</kbd></dt><dd>Parçayı sakla</dd></div>
+                        <div><dt><kbd>P</kbd></dt><dd>Duraklat</dd></div>
+                    </dl>
+                </article>
+            </aside>
+
+            <section class="tetris-board-wrap">
+                <div class="board-frame" id="board-frame">
+                    <canvas id="board-canvas" width="300" height="600" aria-label="Tetris tahtası" role="img"></canvas>
+
+                    <div class="board-overlay" id="board-overlay" hidden>
+                        <div class="overlay-card">
+                            <span class="overlay-kicker" id="overlay-kicker">Hazır mısın?</span>
+                            <h2 id="overlay-title">Tetris</h2>
+                            <p id="overlay-text">Blokları yerleştir, satırları temizle. Hazır olduğunda başla.</p>
+                            <div class="overlay-actions">
+                                <button id="overlay-btn" class="game-btn" type="button">OYUNA BAŞLA</button>
+                                <button id="overlay-secondary" class="ghost-btn" type="button" hidden>Yeniden Başlat</button>
+                            </div>
+                            <p class="overlay-hint">İpucu: Boşluk tuşuyla parçayı anında düşürebilirsin.</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="board-status" id="board-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <aside class="tetris-side tetris-side-right">
+                <article class="tetris-panel next-panel">
+                    <h2 class="panel-title">Sıradaki</h2>
+                    <div class="canvas-slot canvas-slot-next">
+                        <canvas id="next-canvas" width="120" height="360" aria-label="Sıradaki parçalar"></canvas>
+                    </div>
+                </article>
+
+                <article class="tetris-panel level-panel">
+                    <h2 class="panel-title">Seviye İlerlemesi</h2>
+                    <div class="level-meter" aria-hidden="true">
+                        <span id="level-fill"></span>
+                    </div>
+                    <p class="level-hint" id="level-hint">0 / 10 satır</p>
+                    <p class="level-note">Her 10 satırda hız artar.</p>
+                </article>
+            </aside>
+        </section>
+
+        <section class="touch-controls" id="touch-controls" aria-label="Dokunmatik kontroller">
+            <div class="touch-group">
+                <button class="touch-btn" type="button" data-action="move-left" aria-label="Sola hareket">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="touch-btn" type="button" data-action="move-right" aria-label="Sağa hareket">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="touch-btn" type="button" data-action="soft-drop" aria-label="Yumuşak düşüş">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 9 7 7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+            <div class="touch-group">
+                <button class="touch-btn" type="button" data-action="rotate-ccw" aria-label="Sola döndür">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5H4v5M4 9a8 8 0 1 1 1.6 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="touch-btn touch-btn-accent" type="button" data-action="rotate-cw" aria-label="Sağa döndür">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5h5v5M20 9A8 8 0 1 0 18.4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="touch-btn" type="button" data-action="hard-drop" aria-label="Sert düşüş">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+            <div class="touch-group">
+                <button class="touch-btn touch-btn-wide" type="button" data-action="hold">SAKLA</button>
+            </div>
+        </section>
+
+        <div class="footer">
+            <p>&copy; 2026 Tetris — Tek kişilik klasik blok oyunu</p>
+        </div>
+    </main>
+
+    <script src="{% static_v 'tetris/js/game.js' %}"></script>
+</body>
+</html>

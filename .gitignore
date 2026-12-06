@@ -26,8 +26,9 @@ media/
 .mypy_cache/
 .ruff_cache/
 
-# Script çalışma profilleri
+# Script çalışma profilleri ve indirme önbellekleri
 .chrome_profile_auction/
+.theme_image_cache/
 
 # OS / editors
 .DS_Store

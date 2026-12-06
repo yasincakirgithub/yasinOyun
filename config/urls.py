@@ -23,6 +23,8 @@ urlpatterns = [
     path('auction/', include('auction.urls')),
     # Two-player billiards (3 cushion, 8-ball, 9-ball, straight)
     path('bilardo/', include('bilardo.urls')),
+    # Single-player classic Tetris
+    path('tetris/', include('tetris.urls')),
     path('healthz/', codenames_health, name='healthz'),
     # Landing page (last so it only matches the root)
     path('', include('core.urls')),
