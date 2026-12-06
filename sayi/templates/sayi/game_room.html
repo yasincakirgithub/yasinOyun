@@ -7,9 +7,10 @@
     <title>Sayı Tahmin Oyunu - Oda {{ room_code }}</title>
     <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
     <link rel="stylesheet" href="{% static_v 'core/css/theme.css' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/game.css' %}">
     <link rel="stylesheet" href="{% static_v 'sayi/css/game.css' %}">
 </head>
-<body data-room-code="{{ room_code }}">
+<body class="game-shell-page" data-room-code="{{ room_code }}">
     {% include 'core/_navbar.html' %}
     <div id="main" tabindex="-1" class="game-container">
         <div class="game-header">

@@ -1,0 +1,747 @@
+"""Room lifecycle, authoritative selection rules and result serialization."""
+
+from __future__ import annotations
+
+import logging
+import random
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from django.utils import timezone
+
+from .ai import fallback_round, judge_round
+from .models import (
+    DECOY_COUNT,
+    DEFAULT_DURATION,
+    DURATION_CHOICES,
+    MAX_PLAYERS,
+    ROOM_TTL_HOURS,
+    TRUE_COUNT,
+    ChefPlayer,
+    ChefRoom,
+)
+from .scoring import decide, score_selection
+from .utils import (
+    ApiError,
+    build_image_url,
+    clean_display_name,
+    generate_room_code,
+    hash_token,
+    name_key,
+    new_session_token,
+    normalize_room_code,
+    valid_room_code,
+)
+
+logger = logging.getLogger(__name__)
+
+MAX_SELECTIONS = TRUE_COUNT
+LABELS = ('A', 'B')
+GENERATION_STALE_SECONDS = 120
+JUDGING_STALE_SECONDS = 120
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _now():
+    return timezone.now()
+
+
+def _new_expiry():
+    return _now() + timedelta(hours=ROOM_TTL_HOURS)
+
+
+def _lock_room(room_code: str) -> ChefRoom | None:
+    return (
+        ChefRoom.objects.select_for_update()
+        .filter(room_code=normalize_room_code(room_code))
+        .first()
+    )
+
+
+def default_duration() -> int:
+    """Configured lobby default, constrained to the supported durations."""
+    try:
+        seconds = int(getattr(settings, 'MASTERCHEF_DEFAULT_DURATION', DEFAULT_DURATION))
+    except (TypeError, ValueError):
+        return DEFAULT_DURATION
+    return seconds if seconds in DURATION_CHOICES else DEFAULT_DURATION
+
+
+def _clean_duration(value) -> int:
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError):
+        seconds = default_duration()
+    return seconds if seconds in DURATION_CHOICES else default_duration()
+
+
+def _build_options(round_data: dict) -> list[dict]:
+    true_ingredients = round_data.get('true_ingredients') or []
+    decoy_ingredients = round_data.get('decoy_ingredients') or []
+    options = []
+    for item in true_ingredients:
+        name = str((item or {}).get('name') or '').strip()
+        if not name:
+            continue
+        options.append({
+            'id': f'o{secrets.token_hex(4)}',
+            'name': name,
+            'is_true': True,
+        })
+    for name in decoy_ingredients[:DECOY_COUNT]:
+        name = str(name or '').strip()
+        if not name:
+            continue
+        options.append({
+            'id': f'o{secrets.token_hex(4)}',
+            'name': name,
+            'is_true': False,
+        })
+    random.shuffle(options)
+    return options
+
+
+def _option_map(room: ChefRoom) -> dict:
+    return {
+        str(option.get('id')): option
+        for option in (room.options or [])
+        if option.get('id')
+    }
+
+
+def _selected_names(room: ChefRoom, player: ChefPlayer) -> list[str]:
+    options = _option_map(room)
+    names = []
+    for option_id in player.selections or []:
+        option = options.get(str(option_id))
+        if option and option.get('name'):
+            names.append(option['name'])
+    return names
+
+
+def _submitted_ms(room: ChefRoom, player: ChefPlayer) -> int | None:
+    if not player.submitted_at or not room.started_at:
+        return None
+    return max(0, int((player.submitted_at - room.started_at).total_seconds() * 1000))
+
+
+def _player_score(room: ChefRoom, player: ChefPlayer) -> dict:
+    selected = _selected_names(room, player)
+    scored = score_selection(room.true_ingredients or [], selected)
+    scored['name'] = player.display_name
+    scored['selected'] = selected
+    scored['submitted'] = bool(player.submitted)
+    scored['submitted_ms'] = _submitted_ms(room, player)
+    return scored
+
+
+# ---------------------------------------------------------------------------
+# Room creation / joining / auth
+# ---------------------------------------------------------------------------
+
+def create_room(display_name, duration=None):
+    display_name = clean_display_name(display_name)
+    seconds = _clean_duration(duration)
+
+    room = None
+    for _ in range(12):
+        code = generate_room_code()
+        if ChefRoom.objects.filter(room_code=code).exists():
+            continue
+        try:
+            with transaction.atomic():
+                room = ChefRoom.objects.create(
+                    room_code=code,
+                    status='WAITING',
+                    duration_seconds=seconds,
+                    expires_at=_new_expiry(),
+                )
+            break
+        except IntegrityError:
+            # Lost a race for this code; try another one.
+            continue
+    if room is None:
+        raise ApiError('Oda kodu üretilemedi, tekrar dene.', 503, 'room_code_failed')
+
+    token = new_session_token()
+    player = ChefPlayer.objects.create(
+        room=room,
+        display_name=display_name,
+        name_key=name_key(display_name),
+        session_token_hash=hash_token(token),
+        connected=False,
+    )
+    room.host = player
+    room.save(update_fields=['host'])
+    return room, player, token
+
+
+def join_room(room_code, display_name, session_token=''):
+    code = normalize_room_code(room_code)
+    if not valid_room_code(code):
+        raise ApiError('Oda kodu 6 karakter olmalı.', 400, 'invalid_room_code')
+    display_name = clean_display_name(display_name)
+    token = str(session_token or '').strip()
+    key = name_key(display_name)
+
+    with transaction.atomic():
+        room = _lock_room(code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        if room.expires_at and room.expires_at <= _now():
+            raise ApiError('Odanın süresi doldu; yeni bir oda kur.', 410, 'room_expired')
+        room.expires_at = _new_expiry()
+        room.save(update_fields=['expires_at', 'updated_at'])
+
+        existing = ChefPlayer.objects.filter(room=room, name_key=key).first()
+        if existing:
+            if token and existing.session_token_hash == hash_token(token):
+                existing.last_seen_at = _now()
+                existing.save(update_fields=['last_seen_at'])
+                return room, existing, token, True
+            raise ApiError(
+                'Bu ad odada kullanılıyor. Farklı bir ad seç.',
+                409,
+                'name_taken',
+            )
+
+        if room.status != 'WAITING':
+            raise ApiError(
+                'Oyun başladı; yeni oyuncu katılamaz.',
+                409,
+                'round_started',
+            )
+        if room.players.count() >= MAX_PLAYERS:
+            raise ApiError('Oda dolu.', 409, 'room_full')
+
+        token = new_session_token()
+        player = ChefPlayer.objects.create(
+            room=room,
+            display_name=display_name,
+            name_key=key,
+            session_token_hash=hash_token(token),
+            connected=False,
+        )
+        return room, player, token, False
+
+
+def authenticate(room_code: str, token: str) -> ChefPlayer | None:
+    if not token:
+        return None
+    code = normalize_room_code(room_code)
+    return (
+        ChefPlayer.objects.select_related('room')
+        .filter(room__room_code=code, session_token_hash=hash_token(token))
+        .first()
+    )
+
+
+def mark_connected(player_id, connected: bool):
+    """Track live sockets instead of a single boolean.
+
+    A refresh opens the new socket before the old one closes, so a plain
+    ``connected = False`` on disconnect could leave a present player marked
+    offline and block the host from starting. Counting sockets fixes that.
+    """
+    if connected:
+        ChefPlayer.objects.filter(pk=player_id).update(
+            connected=True,
+            connection_count=F('connection_count') + 1,
+            last_seen_at=_now(),
+        )
+        return
+    with transaction.atomic():
+        player = ChefPlayer.objects.select_for_update().filter(pk=player_id).first()
+        if not player:
+            return
+        player.connection_count = max(0, (player.connection_count or 0) - 1)
+        player.connected = player.connection_count > 0
+        player.last_seen_at = _now()
+        player.save(
+            update_fields=['connection_count', 'connected', 'last_seen_at']
+        )
+
+
+# ---------------------------------------------------------------------------
+# Host controls
+# ---------------------------------------------------------------------------
+
+def set_duration(room_code, player_id, seconds):
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        if not room.host_id or str(room.host_id) != str(player_id):
+            raise ApiError('Süreyi yalnızca oda sahibi değiştirebilir.', 403, 'not_host')
+        if room.status != 'WAITING':
+            raise ApiError('Süre yalnızca bekleme odasında değiştirilebilir.', 409, 'round_started')
+        room.duration_seconds = _clean_duration(seconds)
+        room.save(update_fields=['duration_seconds', 'updated_at'])
+        return room
+
+
+def start_game(room_code, player_id):
+    """Validate and switch the room to GENERATING; the caller generates the dish."""
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        if not room.host_id or str(room.host_id) != str(player_id):
+            raise ApiError('Oyunu yalnızca oda sahibi başlatabilir.', 403, 'not_host')
+        if room.status == 'GENERATING':
+            raise ApiError('Yemek zaten hazırlanıyor.', 409, 'generating')
+        if room.status != 'WAITING':
+            raise ApiError('Oyun şu anda başlatılamaz.', 409, 'invalid_status')
+
+        players = list(room.players.all())
+        if len(players) < MAX_PLAYERS:
+            raise ApiError('İki oyuncu da odada olmalı.', 409, 'not_enough_players')
+        if not all(p.connected for p in players):
+            raise ApiError('İki oyuncunun da bağlantısı açık olmalı.', 409, 'player_disconnected')
+
+        room.status = 'GENERATING'
+        room.round_number = (room.round_number or 0) + 1
+        room.dish_name = ''
+        room.dish_description = ''
+        room.dish_cuisine = ''
+        room.image_prompt = ''
+        room.true_ingredients = []
+        room.decoy_ingredients = []
+        room.options = []
+        room.winner = None
+        room.result = {}
+        room.started_at = None
+        room.deadline_at = None
+        room.finished_at = None
+        room.expires_at = _new_expiry()
+        room.save()
+
+        for player in players:
+            player.reset_round()
+            player.save()
+        return room
+
+
+def apply_round(room_code, round_data: dict):
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        if room.status != 'GENERATING':
+            return room
+        now = _now()
+        room.dish_name = str(round_data.get('dish') or 'Gizemli Tabak')[:80]
+        room.dish_description = str(round_data.get('description') or '')[:400]
+        room.dish_cuisine = str(round_data.get('cuisine') or '')[:60]
+        room.image_prompt = str(round_data.get('image_prompt') or '')[:400]
+        room.true_ingredients = round_data.get('true_ingredients') or []
+        room.decoy_ingredients = round_data.get('decoy_ingredients') or []
+        room.options = _build_options(round_data)
+        room.status = 'IN_PROGRESS'
+        room.started_at = now
+        room.deadline_at = now + timedelta(seconds=room.duration_seconds)
+        room.save()
+        return room
+
+
+def recover_stale_generation(room_code):
+    """Rescue a room left in GENERATING by a disconnected host.
+
+    The dish request runs inside the host's WebSocket handler; if that socket
+    dies mid-request the room would otherwise stay stuck forever. Once the
+    generation is older than any realistic request, pay the round with the
+    curated fallback dish so both players can keep playing.
+    """
+    room = ChefRoom.objects.filter(
+        room_code=normalize_room_code(room_code)
+    ).first()
+    if not room or room.status != 'GENERATING':
+        return False
+    age = (_now() - room.updated_at).total_seconds()
+    if age < GENERATION_STALE_SECONDS:
+        return False
+    logger.warning(
+        'Recovering stale dish generation for room %s (%.0fs)',
+        room.room_code,
+        age,
+    )
+    apply_round(room.room_code, fallback_round())
+    return True
+
+
+def recover_stale_judging(room_code):
+    """Finish a round left in JUDGING by a worker that died mid-scoring."""
+    room = ChefRoom.objects.filter(
+        room_code=normalize_room_code(room_code)
+    ).first()
+    if not room or room.status != 'JUDGING':
+        return False
+    age = (_now() - room.updated_at).total_seconds()
+    if age < JUDGING_STALE_SECONDS:
+        return False
+    logger.warning(
+        'Recovering stale judging for room %s (%.0fs)', room.room_code, age
+    )
+    _, result = finish_round(room.room_code, already_claimed=True)
+    return result is not None
+
+
+def rematch(room_code, player_id):
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        if not room.host_id or str(room.host_id) != str(player_id):
+            raise ApiError('Yeni eli yalnızca oda sahibi başlatabilir.', 403, 'not_host')
+        if room.status != 'FINISHED':
+            raise ApiError('Yeni el için önce elin bitmesi gerekir.', 409, 'round_running')
+        if room.players.count() < MAX_PLAYERS:
+            raise ApiError('Rakip odada değil.', 409, 'not_enough_players')
+
+        room.status = 'WAITING'
+        room.dish_name = ''
+        room.dish_description = ''
+        room.dish_cuisine = ''
+        room.image_prompt = ''
+        room.true_ingredients = []
+        room.decoy_ingredients = []
+        room.options = []
+        room.winner = None
+        room.result = {}
+        room.started_at = None
+        room.deadline_at = None
+        room.finished_at = None
+        room.expires_at = _new_expiry()
+        room.save()
+        for player in room.players.all():
+            player.reset_round()
+            player.save()
+        return room
+
+
+# ---------------------------------------------------------------------------
+# Player actions
+# ---------------------------------------------------------------------------
+
+def toggle_selection(room_code, player_id, option_id):
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        player = ChefPlayer.objects.select_for_update().filter(
+            pk=player_id, room=room
+        ).first()
+        if not player:
+            raise ApiError('Oyuncu bulunamadı.', 404, 'player_not_found')
+        if room.status != 'IN_PROGRESS':
+            raise ApiError('Seçim aşamasında değilsin.', 409, 'invalid_status')
+        if room.deadline_at and _now() >= room.deadline_at:
+            raise ApiError('Süre doldu.', 409, 'time_up')
+        if player.submitted:
+            raise ApiError('Seçimlerini zaten gönderdin.', 409, 'already_submitted')
+
+        option_id = str(option_id or '')
+        if option_id not in _option_map(room):
+            raise ApiError('Geçersiz malzeme.', 400, 'invalid_option')
+
+        selections = list(player.selections or [])
+        if option_id in selections:
+            selections.remove(option_id)
+        else:
+            if len(selections) >= MAX_SELECTIONS:
+                raise ApiError('Daha fazla malzeme seçemezsin.', 409, 'selection_limit')
+            selections.append(option_id)
+
+        player.selections = selections
+        player.save(update_fields=['selections'])
+        return room, player
+
+
+def submit_selections(room_code, player_id):
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        player = ChefPlayer.objects.select_for_update().filter(
+            pk=player_id, room=room
+        ).first()
+        if not player:
+            raise ApiError('Oyuncu bulunamadı.', 404, 'player_not_found')
+        if room.status != 'IN_PROGRESS':
+            raise ApiError('Seçim aşamasında değilsin.', 409, 'invalid_status')
+        if player.submitted:
+            return room, player
+        if room.deadline_at and _now() >= room.deadline_at:
+            raise ApiError('Süre doldu.', 409, 'time_up')
+
+        player.submitted = True
+        player.submitted_at = _now()
+        player.save(update_fields=['submitted', 'submitted_at'])
+        return room, player
+
+
+def both_submitted(room_code) -> bool:
+    room = ChefRoom.objects.filter(room_code=normalize_room_code(room_code)).first()
+    if not room:
+        return False
+    players = list(room.players.all())
+    return len(players) == MAX_PLAYERS and all(p.submitted for p in players)
+
+
+# ---------------------------------------------------------------------------
+# Round finalization
+# ---------------------------------------------------------------------------
+
+def claim_finish(room_code):
+    """Atomically move IN_PROGRESS -> JUDGING. Returns the room or None."""
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room or room.status != 'IN_PROGRESS':
+            return None
+        room.status = 'JUDGING'
+        room.save(update_fields=['status', 'updated_at'])
+        return room
+
+
+def finish_round(room_code, already_claimed=False):
+    """Score the round. Idempotent: returns ``(room, result)``.
+
+    ``result`` is ``None`` when another worker already finished the round or
+    the room was not in a playable state. Pass ``already_claimed=True`` when
+    the caller has just moved the room to JUDGING (so the UI can show the
+    evaluating state before the slow referee call).
+    """
+    if already_claimed:
+        room = ChefRoom.objects.filter(
+            room_code=normalize_room_code(room_code)
+        ).first()
+        if not room or room.status != 'JUDGING':
+            return room, (room.result if room and room.status == 'FINISHED' else None)
+    else:
+        room = claim_finish(room_code)
+        if room is None:
+            current = ChefRoom.objects.filter(
+                room_code=normalize_room_code(room_code)
+            ).first()
+            return current, (
+                current.result
+                if current and current.status == 'FINISHED'
+                else None
+            )
+
+    players = list(room.players.all()[:2])
+    if len(players) < 2:
+        with transaction.atomic():
+            room = _lock_room(room_code)
+            room.status = 'ABANDONED'
+            room.save(update_fields=['status', 'updated_at'])
+        return room, None
+
+    scored = {label: _player_score(room, player) for label, player in zip(LABELS, players)}
+    deterministic = decide({
+        label: {
+            'correct_count': scored[label]['correct_count'],
+            'wrong_count': scored[label]['wrong_count'],
+            'submitted_ms': scored[label]['submitted_ms'],
+            'score': scored[label]['score'],
+        }
+        for label in LABELS
+    })
+
+    judge = None
+    # The objective counts decide the round. The AI referee is only consulted
+    # for an otherwise exact tie, so a model hallucination can never overturn a
+    # clearly more complete selection (the reference decision pattern).
+    if deterministic['winner'] == 'TIE':
+        try:
+            judge = judge_round(
+                room.dish_name,
+                room.true_ingredients or [],
+                {
+                    label: {
+                        'name': scored[label]['name'],
+                        'selected': scored[label]['selected'],
+                    }
+                    for label in LABELS
+                },
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.warning('Master Chef judge failed for %s: %s', room.room_code, type(exc).__name__)
+
+    winner = deterministic['winner']
+    reason = deterministic['reason']
+    # Reasons start with the seat label ("A ..."); show the player's name.
+    if winner in LABELS and reason.startswith(winner + ' '):
+        reason = scored[winner]['name'] + reason[len(winner):]
+    judged_by = 'rules'
+    scores = {
+        label: scored[label]['score'] for label in LABELS
+    }
+    if judge:
+        judged_by = 'nvidia'
+        reason = judge.get('reason') or reason
+        judge_winner = judge.get('winner')
+        if judge_winner in LABELS + ('TIE',):
+            winner = judge_winner
+
+    result = {
+        'winner': winner,
+        'reason': reason,
+        'judged_by': judged_by,
+        'scores': scores,
+        'players': {
+            label: {
+                'name': scored[label]['name'],
+                'correct': scored[label]['correct'],
+                'wrong': scored[label]['wrong'],
+                'missed': scored[label]['missed'],
+                'correct_count': scored[label]['correct_count'],
+                'wrong_count': scored[label]['wrong_count'],
+                'missed_count': scored[label]['missed_count'],
+                'score': scored[label]['score'],
+                'submitted': scored[label]['submitted'],
+            }
+            for label in LABELS
+        },
+        'true_ingredients': [
+            str((item or {}).get('name') or '')
+            for item in (room.true_ingredients or [])
+            if (item or {}).get('name')
+        ],
+        'decoy_ingredients': list(room.decoy_ingredients or []),
+    }
+
+    winner_player = None
+    if winner in LABELS:
+        winner_player = players[LABELS.index(winner)]
+
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room or room.status != 'JUDGING':
+            return room, None
+        room.status = 'FINISHED'
+        room.winner = winner_player
+        room.result = result
+        room.finished_at = _now()
+        room.save()
+        for label, player in zip(LABELS, players):
+            ChefPlayer.objects.filter(pk=player.pk).update(
+                score=scored[label]['score'],
+                correct_count=scored[label]['correct_count'],
+                wrong_count=scored[label]['wrong_count'],
+                missed_count=scored[label]['missed_count'],
+            )
+    return room, result
+
+
+def timer_info(room_code):
+    """Lightweight status/deadline snapshot used by WebSocket timer tasks."""
+    return (
+        ChefRoom.objects.filter(room_code=normalize_room_code(room_code))
+        .values('status', 'deadline_at')
+        .first()
+    )
+
+
+def expire_round_if_needed(room_code):
+    """Finalize an IN_PROGRESS round whose deadline has passed.
+
+    Idempotent: any worker (WebSocket timer or HTTP poll) may call this. The
+    atomic transition in :func:`finish_round` ensures only one scores it.
+    """
+    room = ChefRoom.objects.filter(
+        room_code=normalize_room_code(room_code)
+    ).only('status', 'deadline_at').first()
+    if not room or room.status != 'IN_PROGRESS' or not room.deadline_at:
+        return False
+    if _now() < room.deadline_at:
+        return False
+    _, result = finish_round(room.room_code)
+    return result is not None
+
+
+# ---------------------------------------------------------------------------
+# Serialization (per viewer)
+# ---------------------------------------------------------------------------
+
+def state_for(room_code: str, token: str) -> dict | None:
+    room = ChefRoom.objects.filter(
+        room_code=normalize_room_code(room_code)
+    ).prefetch_related('players').first()
+    if not room:
+        return None
+    player = authenticate(room.room_code, token)
+    if not player:
+        return None
+
+    players = list(room.players.all()[:2])
+    label_by_id = {str(p.pk): LABELS[i] for i, p in enumerate(players) if i < 2}
+    show_options = room.status in ('IN_PROGRESS', 'JUDGING', 'FINISHED')
+    show_result = room.status == 'FINISHED'
+
+    state = {
+        'type': 'state',
+        'room_code': room.room_code,
+        'status': room.status,
+        'duration_seconds': room.duration_seconds,
+        'duration_choices': list(DURATION_CHOICES),
+        'max_selections': MAX_SELECTIONS,
+        'round_number': room.round_number,
+        'host_id': str(room.host_id) if room.host_id else '',
+        'server_now': _now().isoformat(),
+        'started_at': room.started_at.isoformat() if room.started_at else None,
+        'deadline_at': room.deadline_at.isoformat() if room.deadline_at else None,
+        'dish': {
+            'name': room.dish_name,
+            'description': room.dish_description,
+            'cuisine': room.dish_cuisine,
+            'image_url': build_image_url(room.image_prompt, room.room_code),
+        } if room.dish_name else None,
+        'options': [
+            {'id': str(option.get('id')), 'name': option.get('name')}
+            for option in (room.options or [])
+        ] if show_options else [],
+        'players': [
+            {
+                'id': str(p.pk),
+                'label': label_by_id.get(str(p.pk), ''),
+                'name': p.display_name,
+                'is_host': str(p.pk) == str(room.host_id or ''),
+                'connected': p.connected,
+                'submitted': p.submitted,
+                'selection_count': len(p.selections or []),
+            }
+            for p in players
+        ],
+        'you': {
+            'id': str(player.pk),
+            'label': label_by_id.get(str(player.pk), ''),
+            'name': player.display_name,
+            'is_host': str(player.pk) == str(room.host_id or ''),
+            'selections': list(player.selections or []),
+            'submitted': player.submitted,
+            'score': player.score,
+            'correct_count': player.correct_count,
+            'wrong_count': player.wrong_count,
+            'missed_count': player.missed_count,
+        },
+        'result': room.result if show_result else None,
+        'can_start': (
+            str(player.pk) == str(room.host_id or '')
+            and room.status == 'WAITING'
+            and len(players) == MAX_PLAYERS
+            and all(p.connected for p in players)
+        ),
+        'can_rematch': (
+            str(player.pk) == str(room.host_id or '')
+            and room.status == 'FINISHED'
+            and len(players) == MAX_PLAYERS
+        ),
+    }
+    return state

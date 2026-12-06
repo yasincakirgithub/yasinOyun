@@ -1,0 +1,979 @@
+/* ==========================================================================
+   Master Chef — oyun ekranı
+   Loaded after core/css/theme.css and core/css/game.css.
+   ========================================================================== */
+
+.chef-game-page {
+    --chef-amber: #fbbf24;
+    --chef-amber-strong: #f59e0b;
+    --chef-orange: #fb923c;
+    --chef-green: #34d399;
+    --chef-green-soft: rgba(52, 211, 153, 0.14);
+    --chef-red: #fb7185;
+    --chef-red-soft: rgba(251, 113, 133, 0.14);
+    min-height: 100vh;
+}
+
+.chef-container {
+    width: min(1180px, calc(100% - 36px));
+    margin-inline: auto;
+    padding: calc(var(--nav-height) + 26px) 0 72px;
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+
+.chef-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.chef-head h1 {
+    margin: 6px 0 0;
+    font-size: clamp(26px, 4vw, 38px);
+    letter-spacing: -0.035em;
+}
+
+.chef-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.chef-room-label {
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.chef-head-right .room-code {
+    margin-top: 0;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.chef-head-right .room-code:hover {
+    border-color: rgba(251, 191, 36, 0.55);
+    background: rgba(251, 191, 36, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   Shared local pieces
+   -------------------------------------------------------------------------- */
+
+.chef-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--chef-amber);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.chef-muted {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+}
+
+.chef-panel {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgba(21, 29, 48, 0.78);
+    box-shadow: var(--shadow-md);
+}
+
+.chef-loading {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 12px;
+    min-height: 52vh;
+    padding: 44px 24px;
+    text-align: center;
+}
+
+.chef-loading h2 {
+    font-size: clamp(19px, 2.4vw, 24px);
+}
+
+.chef-spinner {
+    width: 42px;
+    height: 42px;
+    border: 2px solid rgba(148, 163, 184, 0.2);
+    border-top-color: var(--chef-amber);
+    border-radius: 50%;
+    animation: chef-spin 0.9s linear infinite;
+}
+
+@keyframes chef-spin {
+    to { transform: rotate(360deg); }
+}
+
+.chef-label {
+    display: block;
+    margin: 18px 0 7px;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.chef-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 10px;
+    background: #111a2d;
+    color: var(--color-text);
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.chef-input:focus {
+    border-color: var(--chef-amber-strong);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+.chef-link {
+    display: block;
+    margin-top: 16px;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    text-align: center;
+}
+
+.chef-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.06);
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Join gate
+   -------------------------------------------------------------------------- */
+
+.chef-gate {
+    width: min(440px, 100%);
+    margin: 8vh auto 0;
+    padding: 30px;
+}
+
+.chef-gate h2 {
+    margin: 8px 0 8px;
+    font-size: 28px;
+    letter-spacing: -0.03em;
+}
+
+.chef-gate .game-btn {
+    width: 100%;
+    margin-top: 18px;
+}
+
+/* --------------------------------------------------------------------------
+   Lobby
+   -------------------------------------------------------------------------- */
+
+.chef-lobby {
+    padding: 24px;
+}
+
+.chef-lobby-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.chef-lobby-head h2 {
+    margin: 7px 0 6px;
+    font-size: clamp(20px, 2.6vw, 26px);
+    letter-spacing: -0.03em;
+}
+
+.chef-slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.chef-slot {
+    position: relative;
+    padding: 20px 20px 18px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: linear-gradient(180deg, rgba(148, 163, 184, 0.06), rgba(17, 24, 39, 0.35));
+}
+
+.chef-slot.is-you {
+    border-color: rgba(251, 191, 36, 0.4);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.1), rgba(17, 24, 39, 0.35));
+}
+
+.chef-slot-index {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.chef-slot.is-you .chef-slot-index {
+    border-color: rgba(251, 191, 36, 0.4);
+    color: var(--chef-amber);
+}
+
+.chef-slot h3 {
+    margin: 0 32px 6px 0;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.chef-slot.is-empty h3 {
+    color: var(--color-text-muted);
+    font-weight: 600;
+}
+
+.chef-lobby-controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+}
+
+.chef-lobby-controls .round-field {
+    min-width: 180px;
+}
+
+.chef-lobby-controls .round-field select:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.chef-lobby-controls .game-btn {
+    min-width: 220px;
+}
+
+/* --------------------------------------------------------------------------
+   Game-page controls (home.css owns these on lobby pages only)
+   -------------------------------------------------------------------------- */
+
+.chef-game-page .game-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 7px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xs);
+    background: rgba(148, 163, 184, 0.04);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.chef-game-page .game-back:hover {
+    border-color: var(--color-border-strong);
+    background: rgba(148, 163, 184, 0.08);
+    color: var(--color-text);
+}
+
+.chef-game-page .game-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #241503;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 14px 30px -20px rgba(245, 158, 11, 0.95);
+    transition: transform 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+}
+
+.chef-game-page .game-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+}
+
+.chef-game-page .game-btn:not(:disabled):active {
+    transform: translateY(0);
+    filter: brightness(0.97);
+}
+
+.chef-game-page .game-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+.chef-game-page .home-error {
+    margin: 12px 0 0;
+    color: #fca5a5;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.chef-game-page .lobby-note {
+    margin: 12px 0 0;
+    color: var(--color-text-secondary);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.chef-game-page .chef-duration label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.chef-game-page .chef-duration select {
+    width: 100%;
+    min-width: 160px;
+    padding: 11px 13px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: #111a2d;
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.chef-game-page .chef-duration select:focus {
+    border-color: var(--chef-amber-strong);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+.chef-game-page .chef-duration select:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* --------------------------------------------------------------------------
+   Round
+   -------------------------------------------------------------------------- */
+
+.chef-round-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.chef-dish {
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgba(21, 29, 48, 0.78);
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: calc(var(--nav-height) + 18px);
+}
+
+.chef-dish-media {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    background: #0d1526;
+    overflow: hidden;
+}
+
+.chef-dish-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.chef-dish-media::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 45%;
+    background: linear-gradient(180deg, transparent, rgba(11, 16, 32, 0.7));
+    pointer-events: none;
+}
+
+.chef-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 1;
+    padding: 5px 11px;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 999px;
+    background: rgba(11, 16, 32, 0.72);
+    color: var(--chef-amber);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    backdrop-filter: blur(8px);
+}
+
+.chef-badge:empty {
+    display: none;
+}
+
+.chef-dish-body {
+    padding: 18px 20px 22px;
+}
+
+.chef-dish-body h2 {
+    margin: 6px 0 8px;
+    font-size: clamp(23px, 3vw, 30px);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+}
+
+.chef-dish-body p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+.chef-board {
+    padding: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgba(21, 29, 48, 0.78);
+    box-shadow: var(--shadow-md);
+}
+
+.chef-statusbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--color-border);
+    flex-wrap: wrap;
+}
+
+.chef-timer {
+    min-width: 104px;
+    padding: 8px 14px;
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.1);
+    color: var(--chef-amber);
+    font-family: var(--font-mono);
+    font-size: clamp(22px, 3vw, 28px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: center;
+    line-height: 1.15;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.chef-timer.is-warning {
+    border-color: rgba(251, 146, 60, 0.5);
+    background: rgba(251, 146, 60, 0.14);
+    color: var(--chef-orange);
+}
+
+.chef-timer.is-danger {
+    border-color: rgba(251, 113, 133, 0.55);
+    background: rgba(251, 113, 133, 0.16);
+    color: var(--chef-red);
+    animation: chef-timer-pulse 1s ease-in-out infinite;
+}
+
+@keyframes chef-timer-pulse {
+    50% { transform: scale(1.04); }
+}
+
+.chef-status-copy {
+    flex: 1;
+    min-width: 150px;
+}
+
+.chef-status-copy p {
+    margin: 5px 0 0;
+}
+
+.chef-statusbar .opponent-status {
+    margin: 0;
+    min-height: 0;
+    padding: 8px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Options ---------------------------------------------------------------- */
+
+.chef-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.chef-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 56px;
+    padding: 11px 14px 11px 42px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: rgba(17, 24, 39, 0.66);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.chef-option::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    border: 1.5px solid rgba(148, 163, 184, 0.5);
+    border-radius: 6px;
+    background: rgba(11, 16, 32, 0.6);
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.chef-option::after {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: calc(50% - 6px);
+    width: 9px;
+    height: 5px;
+    transform: rotate(-45deg) scale(0);
+    border-left: 2px solid #0b1020;
+    border-bottom: 2px solid #0b1020;
+    transition: transform 0.16s ease;
+}
+
+.chef-option:hover:not(:disabled) {
+    border-color: rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.06);
+}
+
+.chef-option:focus-visible {
+    outline: 2px solid var(--chef-amber);
+    outline-offset: 2px;
+}
+
+.chef-option[aria-pressed='true'] {
+    border-color: rgba(251, 191, 36, 0.62);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.2), rgba(251, 191, 36, 0.08));
+    box-shadow: 0 10px 24px -20px rgba(251, 191, 36, 0.9);
+}
+
+.chef-option[aria-pressed='true']::before {
+    border-color: var(--chef-amber);
+    background: var(--chef-amber);
+}
+
+.chef-option[aria-pressed='true']::after {
+    transform: rotate(-45deg) scale(1);
+}
+
+.chef-option:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+}
+
+.chef-round.is-frozen .chef-option {
+    cursor: default;
+}
+
+/* Actions ---------------------------------------------------------------- */
+
+.chef-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+}
+
+.chef-actions .game-btn {
+    min-width: 210px;
+}
+
+.chef-actions .lobby-note {
+    flex: 1;
+    margin: 0;
+    text-align: left;
+    font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Result
+   -------------------------------------------------------------------------- */
+
+.chef-result-banner {
+    padding: 28px 24px 22px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgba(21, 29, 48, 0.78);
+    box-shadow: var(--shadow-md);
+    text-align: center;
+}
+
+.chef-result-banner h2 {
+    margin: 8px 0 8px;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: -0.035em;
+}
+
+.chef-result-banner p {
+    max-width: 640px;
+    margin: 0 auto;
+    font-size: 14px;
+}
+
+.chef-result-banner.is-win {
+    border-color: rgba(52, 211, 153, 0.4);
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.14), rgba(21, 29, 48, 0.82) 62%);
+}
+
+.chef-result-banner.is-win .chef-eyebrow {
+    color: var(--chef-green);
+}
+
+.chef-result-banner.is-lose {
+    border-color: rgba(251, 113, 133, 0.36);
+    background: linear-gradient(180deg, rgba(251, 113, 133, 0.12), rgba(21, 29, 48, 0.82) 62%);
+}
+
+.chef-result-banner.is-lose .chef-eyebrow {
+    color: var(--chef-red);
+}
+
+.chef-result-banner.is-tie {
+    border-color: rgba(251, 191, 36, 0.36);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.12), rgba(21, 29, 48, 0.82) 62%);
+}
+
+.chef-result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.chef-result-card {
+    padding: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: rgba(21, 29, 48, 0.7);
+}
+
+.chef-result-card.is-winner {
+    border-color: rgba(52, 211, 153, 0.45);
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.1), rgba(21, 29, 48, 0.7) 55%);
+}
+
+.chef-result-card.is-you {
+    box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.22);
+}
+
+.chef-result-card h3 {
+    margin: 0;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.chef-result-card h3 small {
+    display: inline-block;
+    margin-left: 7px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--color-text-secondary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.chef-result-score {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin: 12px 0 6px;
+    color: var(--chef-amber);
+    font-family: var(--font-mono);
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.chef-result-score small {
+    color: var(--color-text-muted);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.chef-result-card .chef-muted {
+    margin: 0 0 12px;
+}
+
+.chef-pick-list {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.chef-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.08);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.chef-chip.is-correct {
+    border-color: rgba(52, 211, 153, 0.4);
+    background: var(--chef-green-soft);
+    color: #86efac;
+}
+
+.chef-chip.is-wrong {
+    border-color: rgba(251, 113, 133, 0.4);
+    background: var(--chef-red-soft);
+    color: #fda4af;
+}
+
+.chef-chip.is-missed {
+    border-color: rgba(251, 191, 36, 0.32);
+    background: rgba(251, 191, 36, 0.08);
+    color: var(--chef-amber);
+}
+
+.chef-pick-list:empty::after {
+    content: 'Seçim yapılmadı';
+    color: var(--color-text-muted);
+    font-size: 12px;
+}
+
+.chef-reveal {
+    margin-top: 16px;
+    padding: 18px 20px;
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    border-radius: var(--radius-md);
+    background: rgba(251, 191, 36, 0.06);
+}
+
+.chef-reveal h3 {
+    margin: 0 0 10px;
+    color: var(--chef-amber);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.chef-result-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.chef-result-actions .game-btn {
+    min-width: 190px;
+}
+
+.chef-result-actions .ghost-btn {
+    padding: 11px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.chef-result-actions + .lobby-note {
+    margin-top: 12px;
+    text-align: left;
+}
+
+.chef-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    margin-top: 14px;
+    text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 980px) {
+    .chef-round-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chef-dish {
+        position: static;
+    }
+
+    .chef-dish-media {
+        aspect-ratio: 16 / 9;
+    }
+}
+
+@media (max-width: 720px) {
+    .chef-container {
+        width: min(100% - 26px, 1180px);
+        padding: calc(var(--nav-height) + 16px) 0 56px;
+    }
+
+    .chef-slots,
+    .chef-result-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chef-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .chef-statusbar {
+        gap: 12px;
+    }
+
+    .chef-statusbar .opponent-status {
+        width: 100%;
+        white-space: normal;
+    }
+
+    .chef-lobby-controls,
+    .chef-actions,
+    .chef-result-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .chef-lobby-controls .game-btn,
+    .chef-actions .game-btn,
+    .chef-result-actions .game-btn {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .chef-actions .lobby-note {
+        text-align: center;
+    }
+}
+
+@media (max-width: 430px) {
+    .chef-option {
+        min-height: 52px;
+        padding: 10px 12px 10px 38px;
+        font-size: 13px;
+    }
+
+    .chef-option::before {
+        left: 12px;
+        width: 16px;
+        height: 16px;
+    }
+
+    .chef-option::after {
+        left: 16px;
+        width: 8px;
+    }
+
+    .chef-lobby,
+    .chef-board {
+        padding: 16px;
+    }
+
+    .chef-timer {
+        min-width: 92px;
+        font-size: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chef-spinner,
+    .chef-timer.is-danger {
+        animation: none;
+    }
+
+    .chef-option {
+        transition: none;
+    }
+}

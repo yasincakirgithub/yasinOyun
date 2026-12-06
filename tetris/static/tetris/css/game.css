@@ -32,10 +32,6 @@
     outline: none;
 }
 
-.tetris-game-page [hidden] {
-    display: none !important;
-}
-
 /* --------------------------------------------------------------------------
    Üst çubuk
    -------------------------------------------------------------------------- */
@@ -1164,14 +1160,5 @@ canvas#board-canvas {
 
     #level-fill {
         transition: none;
-    }
-
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.001ms !important;
-        scroll-behavior: auto !important;
     }
 }

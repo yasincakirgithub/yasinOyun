@@ -157,6 +157,22 @@ GAMES = [
         "image_height": 900,
     },
     {
+        "slug": "masterchef",
+        "url_name": "masterchef:home",
+        "title": "Master Chef",
+        "description": (
+            "Yapay zekâ bir yemek seçer, sen malzemeleri tahmin et. "
+            "İki kişilik odada gerçek malzemeleri ayıkla, tuzaklara düşme ve en çok doğruyu bul."
+        ),
+        "tag": "Yarışma",
+        "tone": "amber",
+        "players": "2 oyuncu",
+        "mode": "Canlı / Yapay Zekâ",
+        "image": "core/img/masterchef.svg",
+        "image_width": 1600,
+        "image_height": 900,
+    },
+    {
         "slug": "auction",
         "url_name": "auction:home",
         "title": "Character Auction",

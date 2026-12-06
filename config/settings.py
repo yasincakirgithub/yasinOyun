@@ -14,6 +14,7 @@ Hosts all games in one project:
   - ``auction``: real-time multiplayer character auction game
   - ``bilardo``: two-player billiards (3 cushion, 8-ball, 9-ball, straight)
   - ``tetris`` : single-player classic Tetris (fully client-side)
+  - ``masterchef``: two-player AI dish ingredient game (NVIDIA Nemotron)
 
 The games share a single PostgreSQL database and Redis instance.
 """
@@ -80,6 +81,7 @@ INSTALLED_APPS = [
     'auction',
     'bilardo',
     'tetris',
+    'masterchef',
 ]
 
 MIDDLEWARE = [
@@ -309,6 +311,36 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.environ.get('DATA_UPLOAD_MAX_MEMORY_SIZE', 
 
 
 # ---------------------------------------------------------------------------
+# Master Chef / NVIDIA Nemotron
+# ---------------------------------------------------------------------------
+# The key is server-side only; it must never be exposed to templates or JS.
+NVIDIA_API_KEY = os.environ.get('NVIDIA_API_KEY', '').strip()
+NVIDIA_BASE_URL = os.environ.get(
+    'NVIDIA_BASE_URL', 'https://integrate.api.nvidia.com/v1'
+).rstrip('/')
+NVIDIA_MODEL = os.environ.get(
+    'NVIDIA_MODEL', 'nvidia/nemotron-3.5-lightning-30b-a3b'
+)
+NVIDIA_TIMEOUT = float(os.environ.get('NVIDIA_TIMEOUT', '45'))
+NVIDIA_MAX_TOKENS = int(os.environ.get('NVIDIA_MAX_TOKENS', '2048'))
+
+# The referee can use a different (cheaper/faster) model when desired.
+MASTERCHEF_JUDGE_MODEL = os.environ.get(
+    'MASTERCHEF_JUDGE_MODEL', NVIDIA_MODEL
+).strip()
+MASTERCHEF_DEFAULT_DURATION = int(
+    os.environ.get('MASTERCHEF_DEFAULT_DURATION', '90')
+)
+# Optional client-side dish illustration. ``{prompt}`` and ``{seed}`` are
+# substituted; leave empty to always use the local SVG fallback.
+MASTERCHEF_IMAGE_URL_TEMPLATE = os.environ.get(
+    'MASTERCHEF_IMAGE_URL_TEMPLATE',
+    'https://image.pollinations.ai/prompt/{prompt}?width=768&height=512'
+    '&seed={seed}&nologo=true',
+).strip()
+
+
+# ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------
 
@@ -332,6 +364,7 @@ LOGGING = {
         'fcmanager': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'auction': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'tetris': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'masterchef': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
     },
 }
 

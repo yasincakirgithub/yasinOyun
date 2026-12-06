@@ -7,9 +7,10 @@
     <title>Satranç - Oda {{ room_code }}</title>
     <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
     <link rel="stylesheet" href="{% static_v 'core/css/theme.css' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/game.css' %}">
     <link rel="stylesheet" href="{% static_v 'satranc/css/game.css' %}">
 </head>
-<body data-room-code="{{ room_code }}"
+<body class="game-shell-page" data-room-code="{{ room_code }}"
       data-audio-move="{% static 'satranc/audio/move.mp3' %}"
       data-audio-capture="{% static 'satranc/audio/capture.mp3' %}"
       data-audio-check="{% static 'satranc/audio/check.mp3' %}"

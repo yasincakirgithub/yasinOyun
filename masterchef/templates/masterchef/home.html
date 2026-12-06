@@ -1,0 +1,78 @@
+{% load static static_version %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Chef — Yapay Zekâ Malzeme Yarışı</title>
+    <meta name="description" content="Yapay zekâ bir yemek seçer; iki oyuncu gerçek malzemeleri tuzaklardan ayırmaya çalışır. 2 kişilik canlı Master Chef oyunu.">
+    <meta name="theme-color" content="#0B1020">
+    <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/home.css' %}">
+    <link rel="stylesheet" href="{% static_v 'masterchef/css/home.css' %}">
+</head>
+<body class="chef-home-page">
+    {% include 'core/_navbar.html' %}
+    <div id="main" tabindex="-1" class="game-container">
+        <a class="game-back" href="{% url 'core:games' %}">Tüm Oyunlar</a>
+
+        <div class="game-header">
+            <h1>Master Chef</h1>
+            <p>
+                Yapay zekâ her el yeni bir yemek ve malzeme listesi hazırlar.
+                Gerçek malzemeleri seç, tuzak malzemelere düşme; süre bitmeden
+                en çok doğruyu bulup rakibini geç.
+            </p>
+        </div>
+
+        <div class="name-field">
+            <label for="player-name">Adın</label>
+            <input id="player-name" type="text" maxlength="30" autocomplete="nickname" placeholder="Adın">
+        </div>
+
+        <div class="home-content">
+            <div class="game-card">
+                <h2>Oda Kur</h2>
+                <p>Yeni bir mutfak aç, süreyi seç ve oda kodunu rakibinle paylaş.</p>
+                <div class="round-field">
+                    <label for="duration-select">Tur süresi</label>
+                    <select id="duration-select">
+                        {% for seconds in duration_choices %}
+                            <option value="{{ seconds }}"{% if seconds == default_duration %} selected{% endif %}>{{ seconds }} saniye</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button id="create-btn" class="game-btn" type="button">ODA KUR</button>
+            </div>
+
+            <div class="game-card">
+                <h2>Oyuna Katıl</h2>
+                <p>Arkadaşının paylaştığı 6 haneli oda kodunu girerek mutfağa katıl.</p>
+                <label class="sr-only" for="room-code-input">Oda kodu</label>
+                <input id="room-code-input" type="text" maxlength="6"
+                       autocomplete="off" spellcheck="false" placeholder="Oda Kodu"
+                       value="{{ invite_code }}">
+                <button id="join-btn" class="game-btn" type="button">KATIL</button>
+            </div>
+        </div>
+
+        <p id="home-error" class="home-error" role="alert" hidden></p>
+        <p class="lobby-note">
+            2 oyuncu · {{ true_count }} gerçek malzeme · {{ decoy_count }} tuzak malzeme ·
+            El başına süre
+        </p>
+        <p class="lobby-note">
+            Aynı odada aynı adı iki kez kullanamazsın. Farklı bir oyuncu olarak
+            katılmak için farklı bir ad gir.
+        </p>
+
+        {% include 'core/_comments.html' with comments_game='masterchef' %}
+
+        <div class="footer">
+            <p>&copy; 2026 Master Chef — Yapay zekâ malzeme yarışı</p>
+        </div>
+    </div>
+
+    <script src="{% static_v 'masterchef/js/home.js' %}"></script>
+</body>
+</html>

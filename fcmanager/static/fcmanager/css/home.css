@@ -268,15 +268,8 @@
 }
 
 .fc-name-field {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
     max-width: 460px;
-    margin: 0 auto 20px;
-    padding: 12px 16px;
-    border: 1px solid rgba(74, 222, 128, 0.18);
-    border-radius: var(--radius-sm);
+    border-color: rgba(74, 222, 128, 0.18);
     background: rgba(6, 78, 59, 0.18);
 }
 
@@ -286,20 +279,6 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-}
-
-.fc-name-field input {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 13px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xs);
-    background: var(--bg-input);
-    color: var(--color-text);
-    font-family: inherit;
-    font-size: 0.95rem;
-    outline: none;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .fc-name-field input:focus {
@@ -361,28 +340,6 @@
     background: rgba(34, 211, 238, 0.12);
     color: #67e8f9;
 }
-
-.home-error {
-    max-width: 620px;
-    margin: 18px auto 0;
-    padding: 10px 13px;
-    border: 1px solid rgba(239, 68, 68, 0.34);
-    border-radius: var(--radius-sm);
-    background: rgba(239, 68, 68, 0.08);
-    color: #fca5a5;
-    font-size: 0.87rem;
-    text-align: center;
-}
-
-.lobby-note {
-    margin: 22px 0 0;
-    color: var(--color-text-muted);
-    font-size: 0.82rem;
-    letter-spacing: 0.03em;
-    text-align: center;
-}
-
-.lobby-note + .lobby-note { margin-top: 7px; }
 
 .fc-steps {
     margin-top: 34px;

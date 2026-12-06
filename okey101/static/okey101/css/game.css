@@ -1394,10 +1394,6 @@ button.tile-static:hover {
     color: #ffe0a1;
 }
 
-.hidden {
-    display: none !important;
-}
-
 @media (max-width: 1000px) {
     .table-layout {
         grid-template-columns: minmax(0, 1fr) 260px;

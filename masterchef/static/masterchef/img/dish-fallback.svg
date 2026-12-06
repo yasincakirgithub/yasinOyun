@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512" viewBox="0 0 768 512" role="img" aria-labelledby="dish-fallback-title">
+    <title id="dish-fallback-title">Master Chef — yemek tabağı illüstrasyonu</title>
+
+    <defs>
+        <linearGradient id="df-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#0b1020"/>
+            <stop offset="0.55" stop-color="#111827"/>
+            <stop offset="1" stop-color="#151d30"/>
+        </linearGradient>
+        <radialGradient id="df-glow" cx="0.5" cy="0.44" r="0.62">
+            <stop offset="0" stop-color="#f59e0b" stop-opacity="0.28"/>
+            <stop offset="0.55" stop-color="#f59e0b" stop-opacity="0.06"/>
+            <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="df-plate" cx="0.5" cy="0.42" r="0.62">
+            <stop offset="0" stop-color="#26324a"/>
+            <stop offset="1" stop-color="#162033"/>
+        </radialGradient>
+        <radialGradient id="df-soup" cx="0.5" cy="0.42" r="0.6">
+            <stop offset="0" stop-color="#fbbf24"/>
+            <stop offset="0.62" stop-color="#f59e0b"/>
+            <stop offset="1" stop-color="#b45309"/>
+        </radialGradient>
+        <linearGradient id="df-leaf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#34d399"/>
+            <stop offset="1" stop-color="#059669"/>
+        </linearGradient>
+        <linearGradient id="df-tomato" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fb7185"/>
+            <stop offset="1" stop-color="#be123c"/>
+        </linearGradient>
+        <linearGradient id="df-steam" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#f8fafc" stop-opacity="0.34"/>
+            <stop offset="1" stop-color="#f8fafc" stop-opacity="0"/>
+        </linearGradient>
+    </defs>
+
+    <rect width="768" height="512" fill="url(#df-bg)"/>
+    <rect width="768" height="512" fill="url(#df-glow)"/>
+
+    <!-- Table rings -->
+    <g fill="none" stroke="#94a3b8" stroke-opacity="0.08">
+        <ellipse cx="384" cy="392" rx="280" ry="72"/>
+        <ellipse cx="384" cy="392" rx="212" ry="52"/>
+    </g>
+
+    <!-- Steam -->
+    <g fill="url(#df-steam)">
+        <path d="M330 210c-22-33 24-45 6-79 30 20 12 44 26 63 9 12 3 24-14 24-9 0-15-3-18-8Z"/>
+        <path d="M386 196c-26-38 28-52 8-92 35 24 14 52 30 74 10 14 4 28-16 28-10 0-18-4-22-10Z"/>
+        <path d="M442 210c-22-33 24-45 6-79 30 20 12 44 26 63 9 12 3 24-14 24-9 0-15-3-18-8Z"/>
+    </g>
+
+    <!-- Plate -->
+    <ellipse cx="384" cy="352" rx="236" ry="96" fill="#0a0f1c" opacity="0.55"/>
+    <ellipse cx="384" cy="340" rx="232" ry="108" fill="url(#df-plate)" stroke="#94a3b8" stroke-opacity="0.22"/>
+    <ellipse cx="384" cy="336" rx="186" ry="86" fill="#0f1728" stroke="#f59e0b" stroke-opacity="0.24"/>
+
+    <!-- Food base -->
+    <ellipse cx="384" cy="334" rx="152" ry="68" fill="url(#df-soup)"/>
+    <ellipse cx="352" cy="318" rx="74" ry="30" fill="#fde68a" opacity="0.34"/>
+
+    <!-- Herbs and toppings -->
+    <g>
+        <path d="M300 336c18-30 54-40 76-30-8 26-34 44-68 44-8 0-11-6-8-14Z" fill="url(#df-leaf)"/>
+        <path d="M424 322c24-18 54-12 64 6-18 20-48 26-68 14-6-8-4-14 4-20Z" fill="url(#df-leaf)" opacity="0.9"/>
+        <circle cx="352" cy="366" r="17" fill="url(#df-tomato)"/>
+        <circle cx="404" cy="356" r="13" fill="url(#df-tomato)" opacity="0.92"/>
+        <circle cx="462" cy="338" r="10" fill="url(#df-tomato)" opacity="0.8"/>
+        <g fill="#fef3c7">
+            <circle cx="330" cy="312" r="4"/>
+            <circle cx="362" cy="300" r="3.4"/>
+            <circle cx="398" cy="334" r="4.2"/>
+            <circle cx="430" cy="312" r="3.2"/>
+            <circle cx="444" cy="352" r="3.8"/>
+            <circle cx="372" cy="348" r="3"/>
+        </g>
+        <g fill="#065f46">
+            <ellipse cx="316" cy="352" rx="15" ry="6" transform="rotate(-22 316 352)"/>
+            <ellipse cx="452" cy="330" rx="13" ry="5" transform="rotate(16 452 330)"/>
+        </g>
+    </g>
+
+    <!-- Cutlery -->
+    <g stroke="#94a3b8" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round" fill="none">
+        <path d="M118 300v72M104 300v34c0 8 7 14 14 14s14-6 14-14v-34"/>
+        <path d="M650 296c-14 0-24 12-24 28s8 26 18 28v22"/>
+        <path d="M644 296v78"/>
+    </g>
+
+    <!-- Sparkles -->
+    <g fill="#fbbf24" opacity="0.7">
+        <path d="M604 168l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+        <path d="M158 196l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+        <circle cx="570" cy="228" r="3"/>
+        <circle cx="186" cy="150" r="2.4"/>
+    </g>
+</svg>

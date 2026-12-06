@@ -1,0 +1,194 @@
+{% load static static_version %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Chef — Oda {{ room_code }}</title>
+    <meta name="theme-color" content="#0B1020">
+    <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/theme.css' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/game.css' %}">
+    <link rel="stylesheet" href="{% static_v 'masterchef/css/game.css' %}">
+</head>
+<body class="game-shell-page chef-game-page"
+      data-room-code="{{ room_code }}"
+      data-room-exists="{{ room_exists|yesno:'1,0' }}">
+    {% include 'core/_navbar.html' %}
+    <div id="main" tabindex="-1" class="game-container chef-container">
+        <a class="game-back" href="{% url 'masterchef:home' %}">Master Chef Ana Sayfa</a>
+
+        <header class="chef-head">
+            <div>
+                <span class="chef-eyebrow">Master Chef</span>
+                <h1>Mutfak kapışması</h1>
+            </div>
+            <div class="chef-head-right">
+                <span class="chef-room-label">Oda</span>
+                <button id="copy-code-btn" class="room-code" type="button"
+                        title="Oda kodunu kopyala">{{ room_code }}</button>
+                <button id="share-btn" class="ghost-btn" type="button">Davet et</button>
+            </div>
+        </header>
+
+        <section id="chef-loading" class="chef-panel chef-loading" aria-live="polite">
+            <div class="chef-spinner" aria-hidden="true"></div>
+            <h2 id="loading-title">Oda yükleniyor</h2>
+            <p class="lobby-note" id="loading-text">Bağlantı kuruluyor…</p>
+        </section>
+
+        <section id="chef-gate" class="chef-panel chef-gate hidden">
+            <span class="chef-eyebrow">Davet edildin</span>
+            <h2 id="gate-title">Odaya katıl</h2>
+            <p class="lobby-note" id="gate-copy">
+                <strong>{{ room_code }}</strong> numaralı odaya katılmak için görünen adını gir.
+            </p>
+            <label class="chef-label" for="gate-name">Görünen adın</label>
+            <input id="gate-name" class="chef-input" type="text" maxlength="30"
+                   autocomplete="nickname" placeholder="Adın">
+            <p id="gate-error" class="home-error hidden" role="alert"></p>
+            <button id="gate-join-btn" class="game-btn" type="button">KATIL</button>
+            <a class="chef-link" href="{% url 'masterchef:home' %}">Ana sayfaya dön</a>
+        </section>
+
+        <section id="chef-lobby" class="chef-panel hidden" aria-labelledby="lobby-title">
+            <div class="chef-lobby-head">
+                <div>
+                    <span class="chef-eyebrow">Bekleme odası</span>
+                    <h2 id="lobby-title">İki kişi hazır olunca başla.</h2>
+                    <p class="lobby-note" id="lobby-hint">
+                        Oda sahibi yemek üretimini başlatır; iki oyuncu da bağlı olmalı.
+                    </p>
+                </div>
+                <span id="lobby-count" class="chef-pill">0/2 oyuncu</span>
+            </div>
+
+            <div class="chef-slots">
+                <article class="chef-slot" data-slot="0">
+                    <span class="chef-slot-index">1</span>
+                    <h3 id="slot-name-0">Bekleniyor…</h3>
+                    <p id="slot-meta-0" class="chef-muted">Oyuncu bekleniyor</p>
+                </article>
+                <article class="chef-slot" data-slot="1">
+                    <span class="chef-slot-index">2</span>
+                    <h3 id="slot-name-1">Bekleniyor…</h3>
+                    <p id="slot-meta-1" class="chef-muted">Oyuncu bekleniyor</p>
+                </article>
+            </div>
+
+            <div class="chef-lobby-controls">
+                <div class="round-field chef-duration">
+                    <label for="duration-select">Tur süresi</label>
+                    <select id="duration-select">
+                        {% for seconds in duration_choices %}
+                            <option value="{{ seconds }}"{% if seconds == default_duration %} selected{% endif %}>{{ seconds }} saniye</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button id="start-btn" class="game-btn" type="button" disabled>
+                    OYUNU BAŞLAT
+                </button>
+            </div>
+            <p id="lobby-error" class="home-error hidden" role="alert"></p>
+        </section>
+
+        <section id="chef-round" class="chef-round hidden" aria-labelledby="dish-name">
+            <div class="chef-round-grid">
+                <aside class="chef-dish">
+                    <div class="chef-dish-media">
+                        <img id="dish-image" src="{% static_v 'masterchef/img/dish-fallback.svg' %}"
+                             data-fallback="{% static_v 'masterchef/img/dish-fallback.svg' %}"
+                             class="is-fallback"
+                             alt="Yemeğin görseli" width="768" height="512" decoding="async">
+                        <span id="dish-cuisine" class="chef-badge"></span>
+                    </div>
+                    <div class="chef-dish-body">
+                        <span class="chef-eyebrow">Bugünün yemeği</span>
+                        <h2 id="dish-name"></h2>
+                        <p id="dish-desc" class="chef-muted"></p>
+                    </div>
+                </aside>
+
+                <div class="chef-board">
+                    <div class="chef-statusbar">
+                        <div class="chef-timer" id="timer" role="timer" aria-live="off">01:30</div>
+                        <div class="chef-status-copy">
+                            <span class="chef-pill" id="round-label">1. el</span>
+                            <p id="selection-summary" class="chef-muted">0 malzeme seçtin</p>
+                        </div>
+                        <p id="opponent-status" class="turn-indicator waiting">
+                            Rakip: 0 seçim
+                        </p>
+                    </div>
+
+                    <div id="options" class="chef-options" role="group" aria-label="Malzeme seçenekleri"></div>
+
+                    <div class="chef-actions">
+                        <button id="submit-btn" class="game-btn" type="button" disabled>
+                            SEÇİMLERİ GÖNDER
+                        </button>
+                        <p class="lobby-note">
+                            Gerçek malzemeleri seç; tuzaklar puan kaybettirir.
+                            En fazla 6 malzeme seçebilirsin; süre bitince seçimler otomatik gönderilir.
+                        </p>
+                    </div>
+                    <p id="round-error" class="home-error hidden" role="alert"></p>
+                </div>
+            </div>
+        </section>
+
+        <section id="chef-judging" class="chef-panel chef-loading hidden" aria-live="polite">
+            <div class="chef-spinner" aria-hidden="true"></div>
+            <h2 id="judging-title">Tabak değerlendiriliyor</h2>
+            <p class="lobby-note" id="judging-copy">Seçimler karşılaştırılıyor; sonuç birazdan açıklanacak…</p>
+        </section>
+
+        <section id="chef-result" class="chef-panel hidden" aria-labelledby="result-title">
+            <div id="result-banner" class="chef-result-banner">
+                <span class="chef-eyebrow">El bitti</span>
+                <h2 id="result-title">Sonuç</h2>
+                <p id="result-reason" class="chef-muted"></p>
+            </div>
+
+            <div class="chef-result-grid">
+                <article class="chef-result-card" data-label="A">
+                    <h3 id="result-name-A">Oyuncu 1</h3>
+                    <p class="chef-result-score"><span id="result-score-A">0</span><small>puan</small></p>
+                    <p id="result-counts-A" class="chef-muted"></p>
+                    <div id="result-picks-A" class="chef-pick-list"></div>
+                </article>
+                <article class="chef-result-card" data-label="B">
+                    <h3 id="result-name-B">Oyuncu 2</h3>
+                    <p class="chef-result-score"><span id="result-score-B">0</span><small>puan</small></p>
+                    <p id="result-counts-B" class="chef-muted"></p>
+                    <div id="result-picks-B" class="chef-pick-list"></div>
+                </article>
+            </div>
+
+            <div class="chef-reveal">
+                <h3>Gerçek malzemeler</h3>
+                <div id="true-ingredients" class="chef-pick-list"></div>
+            </div>
+
+            <div class="chef-result-actions">
+                <button id="rematch-btn" class="game-btn" type="button">YENİ EL</button>
+                <a class="ghost-btn" href="{% url 'masterchef:home' %}">Ana sayfa</a>
+            </div>
+            <p id="rematch-note" class="lobby-note"></p>
+        </section>
+
+        <section id="chef-missing" class="chef-panel hidden">
+            <span class="chef-eyebrow">Oda bulunamadı</span>
+            <h2>Bu mutfak kapanmış olabilir.</h2>
+            <p class="lobby-note">
+                Oda kodu yanlış olabilir ya da oda süresi dolmuş olabilir.
+            </p>
+            <a class="game-btn chef-inline-btn" href="{% url 'masterchef:home' %}">YENİ ODA KUR</a>
+        </section>
+
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <script src="{% static_v 'masterchef/js/game.js' %}"></script>
+</body>
+</html>

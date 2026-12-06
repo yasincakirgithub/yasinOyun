@@ -1,0 +1,40 @@
+/* ==========================================================================
+   Master Chef — lobi / kurulum sayfası
+   Shared lobby components live in core/css/home.css; this file only adds the
+   warm Master Chef identity on top of them.
+   ========================================================================== */
+
+.chef-home-page .game-header h1 {
+    background: linear-gradient(120deg, #fde68a 0%, #fbbf24 45%, #fb923c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.chef-home-page .game-card {
+    border-color: rgba(251, 191, 36, 0.18);
+}
+
+.chef-home-page .game-card:hover {
+    border-color: rgba(251, 191, 36, 0.38);
+}
+
+.chef-home-page .game-btn {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #241503;
+    box-shadow: 0 14px 30px -18px rgba(245, 158, 11, 0.9);
+}
+
+.chef-home-page .game-btn:not(:disabled):hover {
+    background: linear-gradient(135deg, #fcd34d, #f59e0b);
+}
+
+.chef-home-page .name-field input:focus,
+.chef-home-page .game-card input:focus {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+.chef-home-page .round-field select:focus {
+    border-color: #f59e0b;
+}

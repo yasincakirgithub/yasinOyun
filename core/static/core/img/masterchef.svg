@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="masterchef-svg-title">
+    <title id="masterchef-svg-title">Master Chef — şef şapkası, servis tepsisi ve malzemeler</title>
+
+    <defs>
+        <linearGradient id="mc-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#0b1020"/>
+            <stop offset="0.5" stop-color="#101a2e"/>
+            <stop offset="1" stop-color="#1a1206"/>
+        </linearGradient>
+        <radialGradient id="mc-glow" cx="0.5" cy="0.42" r="0.66">
+            <stop offset="0" stop-color="#f59e0b" stop-opacity="0.3"/>
+            <stop offset="0.55" stop-color="#fb923c" stop-opacity="0.09"/>
+            <stop offset="1" stop-color="#fb923c" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="mc-vignette" cx="0.5" cy="0.42" r="0.8">
+            <stop offset="0.4" stop-color="#05070f" stop-opacity="0"/>
+            <stop offset="1" stop-color="#05070f" stop-opacity="0.7"/>
+        </radialGradient>
+        <linearGradient id="mc-hat" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f8fafc"/>
+            <stop offset="0.65" stop-color="#e2e8f0"/>
+            <stop offset="1" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="mc-band" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#f59e0b"/>
+            <stop offset="1" stop-color="#fb923c"/>
+        </linearGradient>
+        <radialGradient id="mc-cloche" cx="0.5" cy="0.3" r="0.72">
+            <stop offset="0" stop-color="#fcd34d"/>
+            <stop offset="0.5" stop-color="#f59e0b"/>
+            <stop offset="1" stop-color="#b45309"/>
+        </radialGradient>
+        <linearGradient id="mc-plate" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1e293b"/>
+            <stop offset="1" stop-color="#0f172a"/>
+        </linearGradient>
+        <linearGradient id="mc-tomato" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fb7185"/>
+            <stop offset="1" stop-color="#9f1239"/>
+        </linearGradient>
+        <linearGradient id="mc-leaf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6ee7b7"/>
+            <stop offset="1" stop-color="#047857"/>
+        </linearGradient>
+    </defs>
+
+    <rect width="1600" height="900" fill="url(#mc-bg)"/>
+    <rect width="1600" height="900" fill="url(#mc-glow)"/>
+
+    <!-- Ambience rings -->
+    <g fill="none" stroke="#f59e0b" stroke-opacity="0.12">
+        <circle cx="800" cy="470" r="318"/>
+        <circle cx="800" cy="470" r="252" stroke-opacity="0.08"/>
+    </g>
+
+    <!-- Confetti / sparkles -->
+    <g fill="#fbbf24" opacity="0.55">
+        <path d="M320 226l7 20 20 7-20 7-7 20-7-20-20-7 20-7Z"/>
+        <path d="M1280 322l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z"/>
+        <path d="M1114 176l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/>
+        <circle cx="430" cy="366" r="5"/>
+        <circle cx="1214" cy="438" r="4"/>
+        <circle cx="990" cy="156" r="3.4"/>
+    </g>
+
+    <!-- Steam -->
+    <g fill="none" stroke="#fde68a" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round">
+        <path d="M720 388c-34-44 30-60 6-104"/>
+        <path d="M800 360c-40-52 36-70 8-122"/>
+        <path d="M880 388c-34-44 30-60 6-104"/>
+    </g>
+
+    <!-- Chef hat -->
+    <g transform="translate(800 250)">
+        <g fill="url(#mc-hat)">
+            <circle cx="-104" cy="-14" r="58"/>
+            <circle cx="-34" cy="-58" r="70"/>
+            <circle cx="52" cy="-50" r="66"/>
+            <circle cx="108" cy="-8" r="54"/>
+            <path d="M-150 0h300v54a24 24 0 0 1-24 24h-252a24 24 0 0 1-24-24Z"/>
+        </g>
+        <rect x="-150" y="34" width="300" height="34" rx="14" fill="url(#mc-band)"/>
+        <g fill="#0b1020" opacity="0.22">
+            <circle cx="-70" cy="-22" r="9"/>
+            <circle cx="32" cy="-46" r="11"/>
+            <circle cx="108" cy="-6" r="8"/>
+        </g>
+    </g>
+
+    <!-- Serving plate -->
+    <ellipse cx="800" cy="742" rx="330" ry="88" fill="#05070f" opacity="0.6"/>
+    <ellipse cx="800" cy="716" rx="320" ry="92" fill="url(#mc-plate)" stroke="#f59e0b" stroke-opacity="0.28" stroke-width="3"/>
+    <ellipse cx="800" cy="704" rx="250" ry="66" fill="#0b1220" stroke="#94a3b8" stroke-opacity="0.14"/>
+
+    <!-- Cloche -->
+    <path d="M560 664a240 190 0 0 1 480 0Z" fill="url(#mc-cloche)" stroke="#fde68a" stroke-opacity="0.4" stroke-width="4"/>
+    <path d="M616 640c26-64 92-112 168-122-92 34-142 74-168 122Z" fill="#fef3c7" opacity="0.34"/>
+    <rect x="540" y="650" width="520" height="30" rx="15" fill="#fbbf24"/>
+    <rect x="540" y="650" width="520" height="30" rx="15" fill="#0b1020" opacity="0.12"/>
+    <circle cx="800" cy="612" r="26" fill="#fde68a" stroke="#b45309" stroke-width="6"/>
+
+    <!-- Plated ingredients (foreground) -->
+    <g>
+        <ellipse cx="640" cy="742" rx="44" ry="18" fill="#0a0f1c" opacity="0.5"/>
+        <circle cx="640" cy="728" r="40" fill="url(#mc-tomato)"/>
+        <path d="M640 690c-8-16 6-24 16-18 4-12 20-12 22 2 14-2 18 14 6 22-16 12-36 8-44-6Z" fill="#065f46"/>
+        <circle cx="952" cy="728" r="34" fill="url(#mc-tomato)" opacity="0.9"/>
+        <path d="M906 748c22-38 70-46 96-24-24 30-66 42-96 24Z" fill="url(#mc-leaf)"/>
+        <path d="M1000 736c18-26 48-32 64-18-10 26-42 38-64 18Z" fill="url(#mc-leaf)" opacity="0.85"/>
+        <g fill="#fef3c7">
+            <circle cx="700" cy="742" r="6"/>
+            <circle cx="884" cy="756" r="5"/>
+            <circle cx="760" cy="762" r="4"/>
+        </g>
+    </g>
+
+    <!-- Utensils -->
+    <g stroke="#94a3b8" stroke-opacity="0.4" stroke-width="7" stroke-linecap="round" fill="none">
+        <path d="M250 470v210"/>
+        <path d="M228 470v78c0 18 12 30 22 30s22-12 22-30v-78"/>
+        <path d="M1350 470c-32 0-52 26-52 60s18 54 40 58v92"/>
+        <path d="M1338 470v210"/>
+    </g>
+
+    <rect width="1600" height="900" fill="url(#mc-vignette)"/>
+</svg>

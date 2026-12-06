@@ -62,8 +62,6 @@ body {
     min-height: 100vh;
     padding: calc(var(--nav-height) + 24px) 16px 40px;
     background-color: var(--bg-body);
-    background-image: radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.08), transparent 30%),
-                      radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.06), transparent 30%);
 }
 
 /* ---------- The Container ---------- */
@@ -241,7 +239,6 @@ input[type="text"]:focus,
     min-height: 48px;
 }
 
-.game-btn { width: 100%; }
 .game-card .ghost-btn { margin-top: 12px; }
 
 #create-btn { background: var(--primary); }
@@ -498,11 +495,6 @@ input[type="text"]:focus,
     opacity: 0;
     transform: translateY(10px);
     transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-.game-area.visible {
-    opacity: 1;
-    transform: translateY(0);
 }
 
 .board-panel,
@@ -856,8 +848,6 @@ button,
 
 /* ---------- Mobile tabs (hidden on desktop) ---------- */
 .mobile-tabs { display: none; }
-.hidden { display: none !important; }
-
 /* ---------- Scrollbars ---------- */
 .chat-log::-webkit-scrollbar { width: 6px; }
 .chat-log::-webkit-scrollbar-track { background: transparent; }
@@ -944,9 +934,7 @@ button,
     .game-container { padding: 24px 16px; border-radius: var(--radius-md); }
 
     .game-header h1 { font-size: 1.8rem; }
-
-    .player-info { flex-direction: column; gap: 12px; }
-
+    .game-over h2 { font-size: 1.8rem; }
     .char-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; }
 
     .board-panel,
@@ -966,17 +954,5 @@ button,
     }
 
     .chooser-actions .primary { width: 100%; }
-
-    .game-over h2 { font-size: 1.8rem; }
 }
 
-/* ---------- Paylaşılan arka plan görseli ---------- */
-body {
-    background-image:
-        linear-gradient(rgba(11, 15, 25, 0.9), rgba(11, 15, 25, 0.96)),
-        url('/static/core/img/background.webp');
-    background-size: cover, cover;
-    background-position: center, center;
-    background-repeat: no-repeat, no-repeat;
-    background-attachment: fixed;
-}
