@@ -16,6 +16,7 @@ import re
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
 
 from .scoring import normalize_name
 
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 TRUE_COUNT = 6
 DECOY_COUNT = 6
 _DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
-_DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
+_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 _MAX_RESPONSE_BYTES = 1_048_576
 _MAX_NAME_LENGTH = 60
 _MAX_RETRIES = 2
@@ -62,17 +63,27 @@ def _max_tokens() -> int:
 
 def _content(body: dict) -> str:
     try:
-        content = body["choices"][0]["message"]["content"]
+        message = body["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as exc:
         raise AIError("missing_choices") from exc
+
+    content = message.get("content") if isinstance(message, dict) else None
     if isinstance(content, list):  # some providers return content parts
         content = "".join(
             part.get("text", "") if isinstance(part, dict) else str(part)
             for part in content
         )
-    if not isinstance(content, str) or not content.strip():
-        raise AIError("empty_content")
-    return content
+    if isinstance(content, str) and content.strip():
+        return content
+
+    # Nemotron "thinking" variants can put the whole answer in
+    # ``reasoning_content`` while ``content`` stays null. The JSON extractor
+    # downstream is tolerant, so fall back to the reasoning trace instead of
+    # dropping a perfectly usable answer.
+    reasoning = message.get("reasoning_content") if isinstance(message, dict) else None
+    if isinstance(reasoning, str) and reasoning.strip():
+        return reasoning
+    raise AIError("empty_content")
 
 
 def _strip_fences(text: str) -> str:
@@ -332,9 +343,35 @@ _FALLBACK_DISHES = [
 ]
 
 
+_FALLBACK_CACHE_KEY = "masterchef:last_fallback_dish"
+_LAST_DISH_CACHE_KEY = "masterchef:last_dish"
+
+
+def _cache_get(key):
+    try:
+        return cache.get(key)
+    except Exception:  # pragma: no cover - cache backend outage
+        return None
+
+
+def _cache_set(key, value, timeout=60 * 60 * 24):
+    try:
+        cache.set(key, value, timeout)
+    except Exception:  # pragma: no cover - cache backend outage
+        pass
+
+
 def fallback_round() -> dict:
-    """Return a curated, valid round when the model is unavailable."""
-    return copy.deepcopy(random.choice(_FALLBACK_DISHES))
+    """Return a curated, valid round when the model is unavailable.
+
+    The previous fallback dish is skipped when possible so repeated outages do
+    not keep serving the same plate (e.g. always lentil soup).
+    """
+    last = _cache_get(_FALLBACK_CACHE_KEY)
+    candidates = [dish for dish in _FALLBACK_DISHES if dish["dish"] != last]
+    chosen = random.choice(candidates or _FALLBACK_DISHES)
+    _cache_set(_FALLBACK_CACHE_KEY, chosen["dish"])
+    return copy.deepcopy(chosen)
 
 
 def generate_round() -> dict:
@@ -343,6 +380,7 @@ def generate_round() -> dict:
         logger.info("NVIDIA_API_KEY is not configured; using fallback dish")
         return fallback_round()
 
+    last_dish = _cache_get(_LAST_DISH_CACHE_KEY)
     messages = [
         {"role": "system", "content": _SYSTEM_PROMPT},
         {"role": "user", "content": _USER_PROMPT},
@@ -351,11 +389,34 @@ def generate_round() -> dict:
         try:
             payload = _chat_json(messages, _model(), 0.9, _max_tokens())
             round_data = _validate_round(payload)
+            # The model occasionally latches onto one popular dish. Ask once
+            # more when the same plate would be served twice in a row.
+            repeated = (
+                last_dish
+                and normalize_name(round_data["dish"]) == normalize_name(last_dish)
+            )
+            if repeated and attempt < _MAX_RETRIES:
+                logger.info(
+                    "Model repeated the previous dish (%s); asking for another",
+                    round_data["dish"],
+                )
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            f'"{round_data["dish"]}" was served in the previous '
+                            "round. Invent a clearly different Turkish dish and "
+                            "return ONLY the JSON object."
+                        ),
+                    }
+                )
+                continue
             logger.info(
                 "Generated Masterchef round (attempt=%s, dish=%s)",
                 attempt + 1,
                 round_data["dish"],
             )
+            _cache_set(_LAST_DISH_CACHE_KEY, round_data["dish"])
             return round_data
         except AIError as exc:
             code = str(exc)

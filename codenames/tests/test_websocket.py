@@ -9,7 +9,12 @@ from config.asgi import application
 IN_MEMORY = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 
 
-@override_settings(CHANNEL_LAYERS=IN_MEMORY, DEEPSEEK_API_KEY="")
+@override_settings(
+    CHANNEL_LAYERS=IN_MEMORY,
+    CODENAMES_AI_PROVIDER="deepseek",
+    DEEPSEEK_API_KEY="",
+    NVIDIA_API_KEY="",
+)
 class WebSocketTests(TransactionTestCase):
     def setUp(self):
         self.room, self.host, self.host_token, self.entries = create_room_with_players(

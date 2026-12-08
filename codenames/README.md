@@ -8,7 +8,7 @@ spymasters can see the secret colour map.
 - Authoritative server rules, server-side timers and atomic guesses.
 - Hidden categories are filtered **on the server**; operatives never receive
   unrevealed colours over HTTP, WebSocket JSON or the DOM.
-- DeepSeek-generated Turkish/English vocabulary with a curated fallback.
+- AI-generated Turkish/English vocabulary (NVIDIA Nemotron or DeepSeek) with a curated fallback.
 - Reconnect via an opaque player token; host transfer on leave.
 - Tab-scoped sessions: a new tab can join as another player, while the
   previous seat remains resumable from the join gate.
@@ -72,39 +72,48 @@ CACHE_URL=redis://127.0.0.1:6379/1
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DEEPSEEK_API_KEY` | empty | Server-only key. Empty means fallback vocabulary. |
+| `CODENAMES_AI_PROVIDER` | `auto` | `nvidia`, `deepseek` or `auto` (prefer NVIDIA when its key exists). |
+| `NVIDIA_API_KEY` | empty | NVIDIA key; used when the provider resolves to `nvidia`. |
+| `NVIDIA_BASE_URL` | `https://integrate.api.nvidia.com/v1` | NVIDIA OpenAI-compatible API base. |
+| `NVIDIA_MODEL` | `nvidia/nemotron-3.5-super-vl-120b-a12b` | NVIDIA model used for board generation. |
+| `DEEPSEEK_API_KEY` | empty | Legacy DeepSeek key. Empty means fallback vocabulary. |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | OpenAI-compatible API base. |
 | `DEEPSEEK_MODEL` | `deepseek-flash` | Model name used for board generation. |
-| `DEEPSEEK_TIMEOUT` | `12` | Per-request timeout in seconds. |
+| `DEEPSEEK_TIMEOUT` | `12` | DeepSeek per-request timeout in seconds. |
 | `DEEPSEEK_MAX_RETRIES` | `2` | Extra attempts on transient/validation errors. |
 | `CACHE_URL` | empty | Shared Redis cache for rate limits. Empty uses LocMem. |
 | `REDIS_URL` | `redis://127.0.0.1:6379` | Channels layer address. |
 | `DATA_UPLOAD_MAX_MEMORY_SIZE` | `262144` | Django upload cap in bytes. |
 
-DeepSeek is optional. If the key is missing, the API errors, returns invalid
-JSON or produces an invalid list, the game falls back to the curated pool and
-continues normally. The API key is read only in `codenames/deepseek.py` and is
-never sent to templates or browser code.
+AI generation is optional. With `CODENAMES_AI_PROVIDER=nvidia` the game uses
+the same NVIDIA Nemotron endpoint and key as Master Chef; `deepseek` keeps the
+legacy provider and `auto` prefers NVIDIA when `NVIDIA_API_KEY` is set. If the
+selected provider is missing, errors out, returns invalid JSON or produces an
+invalid list, the game falls back to the curated pool and continues normally.
+API keys are read only server-side and are never sent to templates or browser
+code.
 
 ### Kelime kaynağı / troubleshooting
 
-Each started game stores `GameSession.word_source` as `deepseek` or `fallback`.
-The game HUD shows **DeepSeek kelimeleri** or **Yerel kelime havuzu** so it is
-clear which source produced the board. Fallback words come from the curated
-`TURKISH_WORDS` / `ENGLISH_WORDS` lists in `codenames/words.py`.
+Each started game stores `GameSession.word_source` as `nvidia`, `deepseek` or
+`fallback`. The game HUD shows **NVIDIA Nemotron kelimeleri**, **DeepSeek
+kelimeleri** or **Yerel kelime havuzu** so it is clear which source produced
+the board. Fallback words come from the curated `TURKISH_WORDS` /
+`ENGLISH_WORDS` lists in `codenames/words.py`.
 
 If boards still say **Yerel kelime havuzu**:
 
-1. Confirm `DEEPSEEK_API_KEY` is a non-empty line in the server's `.env` (not
-   only in a local shell) and contains no quotes or spaces.
+1. Confirm `CODENAMES_AI_PROVIDER` is `nvidia` (or `auto`) and that
+   `NVIDIA_API_KEY` is a non-empty line in the server's `.env` (not only in a
+   local shell) and contains no quotes or spaces.
 2. Restart the Django/Uvicorn process; settings are read at startup.
-3. Check server logs for `DEEPSEEK_API_KEY is not configured`, `DeepSeek HTTP
-   error` or `DeepSeek vocabulary validation failed`.
-4. Keep `DEEPSEEK_MODEL=deepseek-flash` and the official base URL unless your
-   provider explicitly supports a different model name.
+3. Check server logs for `No Codenames AI provider is configured`, `nvidia HTTP
+   error` or `nvidia vocabulary validation failed`.
+4. Keep `NVIDIA_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b` and the official
+   base URL unless your provider explicitly supports a different model name.
 
-The request disables DeepSeek thinking mode so the token budget is spent on the
-25-word JSON answer rather than a reasoning trace.
+The request disables thinking mode so the token budget is spent on the 25-word
+JSON answer rather than a reasoning trace.
 
 ## HTTP API
 

@@ -885,12 +885,22 @@
         el.sideCount.textContent = state.room.player_count + '/' + state.room.max_players;
 
         var source = session.word_source || '';
+        var isAi = source === 'deepseek' || source === 'nvidia';
+        var sourceLabel = source === 'nvidia'
+            ? 'NVIDIA Nemotron kelimeleri'
+            : (source === 'deepseek' ? 'DeepSeek kelimeleri' : 'Yerel kelime havuzu');
+        var sourceTitle;
+        if (source === 'nvidia') {
+            sourceTitle = 'Bu tahtadaki kelimeler NVIDIA Nemotron API ile üretildi.';
+        } else if (source === 'deepseek') {
+            sourceTitle = 'Bu tahtadaki kelimeler DeepSeek API ile üretildi.';
+        } else {
+            sourceTitle = 'AI sağlayıcısı yapılandırılmadı veya yanıt geçersizdi; kelimeler yerel havuzdan seçildi.';
+        }
         el.wordSource.hidden = !source;
-        el.wordSource.className = 'cn-source-badge ' + (source === 'deepseek' ? 'is-ai' : 'is-local');
-        el.wordSource.textContent = source === 'deepseek' ? 'DeepSeek kelimeleri' : 'Yerel kelime havuzu';
-        el.wordSource.title = source === 'deepseek'
-            ? 'Bu tahtadaki kelimeler DeepSeek API ile üretildi.'
-            : 'DeepSeek anahtarı yok veya yanıt geçersizdi; kelimeler yerel havuzdan seçildi.';
+        el.wordSource.className = 'cn-source-badge ' + (isAi ? 'is-ai' : 'is-local');
+        el.wordSource.textContent = sourceLabel;
+        el.wordSource.title = sourceTitle;
 
         if (session.clue) {
             el.clueDisplay.textContent = '“' + session.clue.word + '” · ' + session.clue.number;

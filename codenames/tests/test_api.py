@@ -12,7 +12,12 @@ IN_MEMORY = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
 API = '/codenames/api/rooms/'
 
 
-@override_settings(CHANNEL_LAYERS=IN_MEMORY, DEEPSEEK_API_KEY='')
+@override_settings(
+    CHANNEL_LAYERS=IN_MEMORY,
+    CODENAMES_AI_PROVIDER='deepseek',
+    DEEPSEEK_API_KEY='',
+    NVIDIA_API_KEY='',
+)
 class RoomApiTests(TestCase):
     def setUp(self):
         cache.clear()

@@ -279,11 +279,22 @@ SATRANC_REVIEW_WORKERS = int(os.environ.get('SATRANC_REVIEW_WORKERS', '2'))
 
 
 # ---------------------------------------------------------------------------
-# Codenames / DeepSeek
+# Codenames vocabulary generation
 # ---------------------------------------------------------------------------
 # The API key is intentionally read only on the server. Never expose these
 # values to templates or client-side code.
-DEEPSEEK_API_KEY = os.environ.get('DEEPSEEK_API_KEY', '').strip()
+#
+# ``CODENAMES_AI_PROVIDER`` selects the upstream model:
+#   - ``nvidia``   : reuse the NVIDIA Nemotron endpoint/key below.
+#   - ``deepseek`` : use the legacy DeepSeek endpoint/key.
+#   - ``auto``     : prefer NVIDIA when its key is configured, else DeepSeek.
+CODENAMES_AI_PROVIDER = os.environ.get(
+    'CODENAMES_AI_PROVIDER', 'auto'
+).strip().lower()
+DEEPSEEK_API_KEY = (
+    os.environ.get('DEEPSEEK_API_KEY', '')
+    or os.environ.get('deepseek_api_key', '')
+).strip()
 DEEPSEEK_BASE_URL = os.environ.get('DEEPSEEK_BASE_URL', 'https://api.deepseek.com')
 DEEPSEEK_MODEL = os.environ.get('DEEPSEEK_MODEL', 'deepseek-flash')
 DEEPSEEK_TIMEOUT = float(os.environ.get('DEEPSEEK_TIMEOUT', '12'))
@@ -314,15 +325,20 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.environ.get('DATA_UPLOAD_MAX_MEMORY_SIZE', 
 # Master Chef / NVIDIA Nemotron
 # ---------------------------------------------------------------------------
 # The key is server-side only; it must never be exposed to templates or JS.
-NVIDIA_API_KEY = os.environ.get('NVIDIA_API_KEY', '').strip()
+# Both spellings are accepted so deployments that expose ``nvidia_api_key``
+# keep working.
+NVIDIA_API_KEY = (
+    os.environ.get('NVIDIA_API_KEY', '')
+    or os.environ.get('nvidia_api_key', '')
+).strip()
 NVIDIA_BASE_URL = os.environ.get(
     'NVIDIA_BASE_URL', 'https://integrate.api.nvidia.com/v1'
 ).rstrip('/')
 NVIDIA_MODEL = os.environ.get(
-    'NVIDIA_MODEL', 'nvidia/nemotron-3.5-lightning-30b-a3b'
+    'NVIDIA_MODEL', 'nvidia/nemotron-3.5-super-vl-120b-a12b'
 )
-NVIDIA_TIMEOUT = float(os.environ.get('NVIDIA_TIMEOUT', '45'))
-NVIDIA_MAX_TOKENS = int(os.environ.get('NVIDIA_MAX_TOKENS', '2048'))
+NVIDIA_TIMEOUT = float(os.environ.get('NVIDIA_TIMEOUT', '60'))
+NVIDIA_MAX_TOKENS = int(os.environ.get('NVIDIA_MAX_TOKENS', '4096'))
 
 # The referee can use a different (cheaper/faster) model when desired.
 MASTERCHEF_JUDGE_MODEL = os.environ.get(

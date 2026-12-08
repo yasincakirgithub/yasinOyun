@@ -1,4 +1,9 @@
-"""Server-side DeepSeek vocabulary generation with bounded retries + fallback."""
+"""Server-side AI vocabulary generation with bounded retries + fallback.
+
+The module keeps its historical ``codenames.deepseek`` name for backwards
+compatibility, but it can talk to either the legacy DeepSeek endpoint or the
+NVIDIA OpenAI-compatible endpoint depending on ``CODENAMES_AI_PROVIDER``.
+"""
 
 from __future__ import annotations
 
@@ -52,7 +57,11 @@ def _system_prompt() -> str:
     )
 
 
-def _post_json(url: str, payload: dict, timeout: float) -> dict:
+def _post_json(
+    url: str, payload: dict, timeout: float, api_key: str | None = None
+) -> dict:
+    if api_key is None:
+        api_key = getattr(settings, 'DEEPSEEK_API_KEY', '') or ''
     data = json.dumps(payload).encode('utf-8')
     request = urllib.request.Request(
         url,
@@ -61,7 +70,7 @@ def _post_json(url: str, payload: dict, timeout: float) -> dict:
         headers={
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'Authorization': f'Bearer {settings.DEEPSEEK_API_KEY}',
+            'Authorization': f'Bearer {api_key}',
             'User-Agent': 'codenames-server/1.0',
         },
     )
@@ -75,32 +84,110 @@ def _post_json(url: str, payload: dict, timeout: float) -> dict:
         raise DeepSeekError('invalid_json_response') from exc
 
 
-def _request_once(language: str) -> list[str]:
-    base = (settings.DEEPSEEK_BASE_URL or 'https://api.deepseek.com').rstrip('/')
+def _config_for(provider: str) -> dict:
+    """Build the connection config for a concrete provider label."""
+    if provider == 'nvidia':
+        base_url = getattr(settings, 'NVIDIA_BASE_URL', '') or (
+            'https://integrate.api.nvidia.com/v1'
+        )
+        model = getattr(settings, 'NVIDIA_MODEL', '') or (
+            'nvidia/nemotron-3.5-super-vl-120b-a12b'
+        )
+        max_tokens = int(getattr(settings, 'NVIDIA_MAX_TOKENS', 2000) or 2000)
+        # Vocabulary generation runs inside the start-room request, so keep the
+        # per-attempt timeout short even when Master Chef opts into a longer
+        # NVIDIA_TIMEOUT.
+        timeout = min(20.0, float(getattr(settings, 'NVIDIA_TIMEOUT', 60) or 60))
+        return {
+            'source': 'nvidia',
+            'api_key': (getattr(settings, 'NVIDIA_API_KEY', '') or '').strip(),
+            'base_url': base_url.rstrip('/'),
+            'model': model,
+            'timeout': timeout,
+            # Keep the request bounded: the word list only needs a few hundred
+            # tokens, so there is no need to request thousands.
+            'max_tokens': max(1200, min(max_tokens, 2000)),
+        }
+
+    base_url = getattr(settings, 'DEEPSEEK_BASE_URL', '') or (
+        'https://api.deepseek.com'
+    )
+    return {
+        'source': 'deepseek',
+        'api_key': (getattr(settings, 'DEEPSEEK_API_KEY', '') or '').strip(),
+        'base_url': base_url.rstrip('/'),
+        'model': getattr(settings, 'DEEPSEEK_MODEL', '') or 'deepseek-flash',
+        'timeout': float(getattr(settings, 'DEEPSEEK_TIMEOUT', 12) or 12),
+        'max_tokens': 1200,
+    }
+
+
+def _provider_config() -> dict | None:
+    """Resolve the active provider, or ``None`` when none is configured.
+
+    ``nvidia`` and ``deepseek`` are honoured explicitly. ``auto`` (and any
+    unknown value) prefers NVIDIA when its key exists, then DeepSeek.
+    """
+    provider = (
+        getattr(settings, 'CODENAMES_AI_PROVIDER', 'auto') or 'auto'
+    ).strip().lower()
+    if provider not in ('nvidia', 'deepseek'):
+        provider = 'auto'
+
+    if provider == 'auto':
+        if (getattr(settings, 'NVIDIA_API_KEY', '') or '').strip():
+            provider = 'nvidia'
+        elif (getattr(settings, 'DEEPSEEK_API_KEY', '') or '').strip():
+            provider = 'deepseek'
+        else:
+            return None
+
+    config = _config_for(provider)
+    if not config['api_key']:
+        return None
+    return config
+
+
+def _request_once(language: str, config: dict | None = None) -> list[str]:
+    config = config or _provider_config()
+    if not config:
+        raise DeepSeekError('provider_not_configured')
     payload = {
-        'model': settings.DEEPSEEK_MODEL,
+        'model': config['model'],
         'messages': [
             {'role': 'system', 'content': _system_prompt()},
             {'role': 'user', 'content': _prompt(language)},
         ],
         'temperature': 1.0,
-        'max_tokens': 1200,
+        'max_tokens': config['max_tokens'],
         'stream': False,
         'response_format': {'type': 'json_object'},
         # Vocabulary generation needs the JSON answer, not a long reasoning
-        # trace. Newer DeepSeek models enable thinking by default; leaving it
-        # on can consume the token budget and truncate the word list.
+        # trace. Newer models enable thinking by default; leaving it on can
+        # consume the token budget and truncate the word list.
         'thinking': {'type': 'disabled'},
     }
-    body = _post_json(f'{base}/chat/completions', payload, settings.DEEPSEEK_TIMEOUT)
+    body = _post_json(
+        f"{config['base_url']}/chat/completions",
+        payload,
+        config['timeout'],
+        config['api_key'],
+    )
     try:
         choice = body['choices'][0]
-        content = choice['message']['content']
+        message = choice['message']
+        content = message.get('content')
+        if not content:
+            # Some NVIDIA Nemotron variants put the answer in
+            # ``reasoning_content`` instead of ``content``.
+            content = message.get('reasoning_content')
         finish_reason = choice.get('finish_reason')
-    except (KeyError, IndexError, TypeError) as exc:
+    except (KeyError, IndexError, TypeError, AttributeError) as exc:
         raise DeepSeekError('missing_choices') from exc
     if finish_reason == 'length':
         raise DeepSeekError('response_truncated')
+    if not content:
+        raise DeepSeekError('missing_content')
     return validate_word_list(parse_model_json(content), language)
 
 
@@ -109,51 +196,60 @@ def generate_words(language: str) -> tuple[list[str], str]:
 
     Validation failures are retried, transient networking errors use bounded
     exponential backoff with jitter, and authentication/configuration errors
-    fall back immediately. The caller receives a safe curated list if DeepSeek
-    cannot produce a valid board.
+    fall back immediately. The caller receives a safe curated list when the
+    configured provider cannot produce a valid board.
     """
-    if not getattr(settings, 'DEEPSEEK_API_KEY', ''):
-        logger.info('DEEPSEEK_API_KEY is not configured; using fallback vocabulary')
+    config = _provider_config()
+    if not config:
+        logger.info(
+            'No Codenames AI provider is configured '
+            '(CODENAMES_AI_PROVIDER=%r); using fallback vocabulary',
+            getattr(settings, 'CODENAMES_AI_PROVIDER', 'auto'),
+        )
         return fallback_words(language), 'fallback'
 
+    label = config['source']
     retries = max(0, int(getattr(settings, 'DEEPSEEK_MAX_RETRIES', 2)))
     attempts = retries + 1
 
     for attempt in range(attempts):
         try:
-            words = _request_once(language)
+            words = _request_once(language, config)
             logger.info(
-                'DeepSeek generated %s words (language=%s, attempt=%s)',
-                len(words), language, attempt + 1,
+                '%s generated %s words (language=%s, attempt=%s)',
+                label, len(words), language, attempt + 1,
             )
-            return words, 'deepseek'
+            return words, label
         except WordValidationError as exc:
             logger.warning(
-                'DeepSeek vocabulary validation failed (language=%s, attempt=%s): %s',
-                language, attempt + 1, exc,
+                '%s vocabulary validation failed (language=%s, attempt=%s): %s',
+                label, language, attempt + 1, exc,
             )
         except urllib.error.HTTPError as exc:
             status = exc.code
             logger.warning(
-                'DeepSeek HTTP error (language=%s, attempt=%s, status=%s)',
-                language, attempt + 1, status,
+                '%s HTTP error (language=%s, attempt=%s, status=%s)',
+                label, language, attempt + 1, status,
             )
             if status in (400, 401, 402, 403, 404, 422):
                 break
         except (urllib.error.URLError, TimeoutError, DeepSeekError, OSError) as exc:
             logger.warning(
-                'DeepSeek transient error (language=%s, attempt=%s): %s',
-                language, attempt + 1, type(exc).__name__,
+                '%s transient error (language=%s, attempt=%s): %s',
+                label, language, attempt + 1, type(exc).__name__,
             )
         except Exception as exc:  # pragma: no cover - defensive
             logger.exception(
-                'Unexpected DeepSeek error (language=%s, attempt=%s): %s',
-                language, attempt + 1, type(exc).__name__,
+                'Unexpected %s error (language=%s, attempt=%s): %s',
+                label, language, attempt + 1, type(exc).__name__,
             )
             break
 
         if attempt < attempts - 1:
             time.sleep(min(4.0, 0.6 * (2 ** attempt)) + random.uniform(0.05, 0.35))
 
-    logger.warning('Falling back to curated vocabulary (language=%s)', language)
+    logger.warning(
+        'Falling back to curated vocabulary (language=%s, provider=%s)',
+        language, label,
+    )
     return fallback_words(language), 'fallback'
