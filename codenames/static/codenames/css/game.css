@@ -11,7 +11,7 @@
     --cn-assassin-soft: rgba(251, 191, 36, 0.26);
     min-height: 100vh;
     background-image:
-        radial-gradient(920px 540px at 12% -8%, rgba(124, 92, 252, 0.16), transparent 62%),
+        radial-gradient(920px 540px at 12% -8%, rgba(47, 123, 255, 0.16), transparent 62%),
         radial-gradient(800px 460px at 94% 0%, rgba(34, 211, 238, 0.07), transparent 60%),
         linear-gradient(180deg, rgba(11, 16, 32, 0.6), rgba(11, 16, 32, 0.97) 60%, var(--color-bg)),
         url('/static/core/img/background.webp');
@@ -43,7 +43,7 @@
     height: 34px;
     border-radius: 9px;
     color: #0b1020;
-    background: linear-gradient(135deg, #a78bfa, #22d3ee);
+    background: linear-gradient(135deg, #6fabff, #22d3ee);
     font-weight: 900;
     font-size: 19px;
 }
@@ -157,7 +157,7 @@
     font-size: 14px;
     outline: none;
 }
-.cn-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(124, 92, 252, 0.16); }
+.cn-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.16); }
 
 .cn-btn {
     display: inline-flex;
@@ -177,7 +177,7 @@
 .cn-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
 .cn-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; filter: none; }
 .cn-btn-inline { width: auto; }
-.cn-btn-primary { background: linear-gradient(135deg, #8b5cf6, #6d4bf2); color: #fff; box-shadow: 0 12px 26px -18px rgba(124, 92, 252, 0.9); }
+.cn-btn-primary { background: linear-gradient(135deg, #2f7bff, #6d4bf2); color: #fff; box-shadow: 0 12px 26px -18px rgba(47, 123, 255, 0.9); }
 .cn-btn-secondary { background: linear-gradient(135deg, #67e8f9, #22d3ee); color: #0b1020; }
 .cn-btn-ghost { border-color: var(--color-border-strong); background: rgba(148, 163, 184, 0.05); color: var(--color-text-secondary); }
 .cn-btn-danger { background: linear-gradient(135deg, #f87171, #dc2626); color: #fff; }
@@ -376,7 +376,7 @@
     letter-spacing: 0.03em;
     text-transform: uppercase;
 }
-.cn-role-badge.is-spymaster { background: rgba(124, 92, 252, 0.18); color: #c4b5fd; border: 1px solid rgba(124, 92, 252, 0.36); }
+.cn-role-badge.is-spymaster { background: rgba(47, 123, 255, 0.18); color: #9ecbff; border: 1px solid rgba(47, 123, 255, 0.36); }
 .cn-role-badge.is-operative { background: rgba(148, 163, 184, 0.1); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.22); }
 .cn-team-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .cn-team-dot.is-red { background: var(--cn-red); box-shadow: 0 0 12px rgba(255, 77, 94, 0.9); }
@@ -393,7 +393,7 @@
     padding: 16px;
     border: 1px solid var(--color-border);
     border-radius: 12px;
-    background: rgba(124, 92, 252, 0.07);
+    background: rgba(47, 123, 255, 0.07);
 }
 .cn-start-box h3 { font-size: 15px; }
 .cn-start-box .cn-btn { flex: none; }
@@ -522,7 +522,7 @@
     overflow-y: auto;
 }
 .cn-chat-row { padding: 7px 9px; border-radius: 8px; background: rgba(17, 24, 39, 0.62); border: 1px solid transparent; }
-.cn-chat-row.is-system { background: rgba(124, 92, 252, 0.08); border-color: rgba(124, 92, 252, 0.18); }
+.cn-chat-row.is-system { background: rgba(47, 123, 255, 0.08); border-color: rgba(47, 123, 255, 0.18); }
 .cn-chat-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-size: 10px; color: var(--color-text-muted); }
 .cn-chat-name { color: var(--color-text); font-weight: 700; font-size: 11px; }
 .cn-chat-text { color: var(--color-text-secondary); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -533,7 +533,7 @@
 .cn-tabs { align-items: center; flex-wrap: wrap; }
 .cn-tab-buttons { display: inline-flex; padding: 3px; border-radius: 8px; background: rgba(17, 24, 39, 0.8); border: 1px solid var(--color-border); }
 .cn-tab { padding: 5px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
-.cn-tab.is-active { background: rgba(124, 92, 252, 0.22); color: #ddd6fe; }
+.cn-tab.is-active { background: rgba(47, 123, 255, 0.22); color: #cfe5ff; }
 .cn-events-list { display: flex; flex-direction: column; gap: 6px; max-height: 330px; padding: 4px 16px 16px; overflow-y: auto; }
 .cn-event-row { padding: 7px 9px; border-left: 2px solid var(--color-border-strong); background: rgba(17, 24, 39, 0.5); border-radius: 0 8px 8px 0; }
 .cn-event-row time { color: var(--color-text-muted); font-size: 10px; }
@@ -568,7 +568,7 @@
 .cn-score.is-blue .cn-dot { color: var(--cn-blue); }
 .cn-score strong { grid-area: number; font-size: 42px; line-height: 1; letter-spacing: -0.05em; font-weight: 800; }
 .cn-score > span:last-child { grid-area: unit; padding-bottom: 5px; color: var(--color-text-muted); font-size: 11px; }
-.cn-score.is-active { border-color: var(--color-accent); box-shadow: 0 0 0 2px rgba(124, 92, 252, 0.14); }
+.cn-score.is-active { border-color: var(--color-accent); box-shadow: 0 0 0 2px rgba(47, 123, 255, 0.14); }
 .cn-score.is-active.is-red {
     border-color: rgba(255, 77, 94, 0.85);
     box-shadow: 0 0 0 2px rgba(255, 77, 94, 0.18), 0 18px 38px -24px rgba(255, 77, 94, 0.9);
@@ -629,7 +629,7 @@
     padding: 13px 16px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    background: linear-gradient(120deg, rgba(124, 92, 252, 0.1), rgba(21, 29, 48, 0.82));
+    background: linear-gradient(120deg, rgba(47, 123, 255, 0.1), rgba(21, 29, 48, 0.82));
 }
 .cn-clue-display { display: grid; min-width: 0; flex: 1; }
 .cn-clue-eyebrow { color: var(--color-text-muted); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -746,7 +746,7 @@
     padding: 28px;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-xl);
-    background: radial-gradient(700px 300px at 100% 0%, rgba(124, 92, 252, 0.18), transparent 70%), #151d30;
+    background: radial-gradient(700px 300px at 100% 0%, rgba(47, 123, 255, 0.18), transparent 70%), #151d30;
     box-shadow: var(--shadow-lg);
 }
 .cn-overlay-card h2 { margin: 10px 0 8px; font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.04em; }
@@ -905,7 +905,7 @@
         font-weight: 800;
         cursor: pointer;
     }
-    .cn-mobile-dock-btn.is-active { border-color: rgba(124, 92, 252, 0.4); background: rgba(124, 92, 252, 0.16); color: #ddd6fe; }
+    .cn-mobile-dock-btn.is-active { border-color: rgba(47, 123, 255, 0.4); background: rgba(47, 123, 255, 0.16); color: #cfe5ff; }
     .cn-mobile-dock-icon { font-size: 13px; line-height: 1; }
     body.cn-sheet-open { overflow: hidden; }
 }

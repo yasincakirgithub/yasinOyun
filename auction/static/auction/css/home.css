@@ -1,19 +1,19 @@
 /* Character Auction — landing page (layers on core/css/home.css) */
 
 .auction-home-page {
-    --auction-purple: #a855f7;
-    --auction-purple-bright: #c084fc;
+    --auction-blue: #2f7bff;
+    --auction-blue-bright: #4f9bff;
     --auction-gold: #fbbf24;
-    --auction-pink: #ec4899;
+    --auction-orange: #ff7a1a;
 }
 
 .auction-home {
     max-width: 960px;
-    border-color: rgba(192, 132, 252, 0.18);
+    border-color: rgba(79, 155, 255, 0.18);
     background:
-        radial-gradient(760px 380px at 88% -12%, rgba(168, 85, 247, 0.16), transparent 62%),
-        radial-gradient(680px 320px at 4% 4%, rgba(236, 72, 153, 0.08), transparent 58%),
-        linear-gradient(180deg, rgba(24, 16, 42, 0.94), rgba(17, 24, 39, 0.96));
+        radial-gradient(760px 380px at 88% -12%, rgba(47, 123, 255, 0.16), transparent 62%),
+        radial-gradient(680px 320px at 4% 4%, rgba(255, 122, 26, 0.08), transparent 58%),
+        linear-gradient(180deg, rgba(10, 33, 55, 0.94), rgba(4, 18, 33, 0.96));
     box-shadow:
         var(--shadow-lg),
         inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -46,7 +46,7 @@
 }
 
 .auction-game-header h1 {
-    background: linear-gradient(112deg, #f8fafc 8%, #c084fc 52%, #ec4899 100%);
+    background: linear-gradient(112deg, #f8fafc 8%, #4f9bff 52%, #ff7a1a 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -62,10 +62,10 @@
 
 .auction-hero-chips span {
     padding: 7px 11px;
-    border: 1px solid rgba(192, 132, 252, 0.18);
+    border: 1px solid rgba(79, 155, 255, 0.18);
     border-radius: 999px;
-    background: rgba(168, 85, 247, 0.12);
-    color: #e9d5ff;
+    background: rgba(47, 123, 255, 0.12);
+    color: #cfe5ff;
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -73,8 +73,8 @@
 
 .auction-name-field {
     max-width: 460px;
-    border-color: rgba(192, 132, 252, 0.18);
-    background: rgba(168, 85, 247, 0.1);
+    border-color: rgba(79, 155, 255, 0.18);
+    background: rgba(47, 123, 255, 0.1);
 }
 
 .auction-name-field label {
@@ -86,8 +86,8 @@
 }
 
 .auction-name-field input:focus {
-    border-color: rgba(168, 85, 247, 0.6);
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.12);
+    border-color: rgba(47, 123, 255, 0.6);
+    box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.12);
 }
 
 .auction-home-content {
@@ -97,27 +97,27 @@
 .auction-game-card {
     position: relative;
     overflow: hidden;
-    border-top-color: rgba(168, 85, 247, 0.5);
-    box-shadow: inset 0 2px 0 rgba(168, 85, 247, 0.22);
+    border-top-color: rgba(255, 122, 26, 0.55);
+    box-shadow: inset 0 2px 0 rgba(255, 122, 26, 0.26);
 }
 
 .auction-game-card:nth-child(2) {
-    border-top-color: rgba(236, 72, 153, 0.45);
-    box-shadow: inset 0 2px 0 rgba(236, 72, 153, 0.2);
+    border-top-color: rgba(47, 123, 255, 0.55);
+    box-shadow: inset 0 2px 0 rgba(47, 123, 255, 0.24);
 }
 
 .auction-game-card:hover {
-    border-color: rgba(168, 85, 247, 0.36);
+    border-color: rgba(255, 122, 26, 0.4);
     box-shadow:
-        inset 0 2px 0 rgba(168, 85, 247, 0.3),
-        0 24px 46px -30px rgba(2, 6, 23, 0.98);
+        inset 0 2px 0 rgba(255, 122, 26, 0.34),
+        0 24px 46px -30px rgba(1, 8, 18, 0.98);
 }
 
 .auction-game-card:nth-child(2):hover {
-    border-color: rgba(236, 72, 153, 0.38);
+    border-color: rgba(47, 123, 255, 0.42);
     box-shadow:
-        inset 0 2px 0 rgba(236, 72, 153, 0.28),
-        0 24px 46px -30px rgba(2, 6, 23, 0.98);
+        inset 0 2px 0 rgba(47, 123, 255, 0.32),
+        0 24px 46px -30px rgba(1, 8, 18, 0.98);
 }
 
 .auction-card-icon {
@@ -127,8 +127,8 @@
     height: 48px;
     margin: 0 auto 12px;
     border-radius: 14px;
-    background: rgba(168, 85, 247, 0.12);
-    color: #c084fc;
+    background: rgba(255, 122, 26, 0.12);
+    color: #ffb066;
 }
 
 .auction-card-icon svg {
@@ -137,8 +137,8 @@
 }
 
 .auction-game-card:nth-child(2) .auction-card-icon {
-    background: rgba(236, 72, 153, 0.12);
-    color: #f472b6;
+    background: rgba(47, 123, 255, 0.12);
+    color: #9ecbff;
 }
 
 .auction-game-card h2 {
@@ -157,35 +157,35 @@
 }
 
 .auction-home-content .auction-game-card .game-btn {
-    background: linear-gradient(135deg, #c084fc, #a855f7);
-    color: #0f0a1a;
+    background: linear-gradient(135deg, #ffa24d, #ff7a1a 58%, #ee6400);
+    color: #04101f;
     box-shadow:
-        0 14px 28px -18px rgba(168, 85, 247, 0.95),
+        0 14px 28px -18px rgba(255, 122, 26, 0.95),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .auction-home-content .auction-game-card .game-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #d0a3ff, #b36bff);
+    background: linear-gradient(135deg, #ffb066, #ff8a33 58%, #ff7a1a);
 }
 
 .auction-home-content .auction-game-card:nth-child(2) .game-btn {
-    background: linear-gradient(135deg, #f472b6, #ec4899);
-    color: #0f0a1a;
+    background: linear-gradient(135deg, #4f9bff, #2f7bff 58%, #1a5fe0);
+    color: #fff;
     box-shadow:
-        0 14px 28px -18px rgba(236, 72, 153, 0.95),
+        0 14px 28px -18px rgba(47, 123, 255, 0.95),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .auction-home-content .auction-game-card:nth-child(2) .game-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #f78fc4, #f05fa8);
+    background: linear-gradient(135deg, #6fabff, #3f8cff 58%, #2f7bff);
 }
 
 .auction-home .comments {
-    border-color: rgba(192, 132, 252, 0.14);
+    border-color: rgba(79, 155, 255, 0.14);
 }
 
 .auction-home .footer {
-    border-top-color: rgba(192, 132, 252, 0.14);
+    border-top-color: rgba(79, 155, 255, 0.14);
 }
 
 @media (max-width: 768px) {

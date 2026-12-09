@@ -14,8 +14,8 @@
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
     
-    --primary: #6366f1; /* Indigo */
-    --primary-hover: #4f46e5;
+    --primary: #2f7bff; /* Platform blue */
+    --primary-hover: #1a5fe0;
     --accent: #06b6d4; /* Neon Cyan */
     
     --green: #10b981;
@@ -77,10 +77,10 @@ body {
     font-size: clamp(2.5rem, 5vw, 3.5rem);
     font-weight: 700;
     letter-spacing: -1px;
-    background: linear-gradient(135deg, #a5b4fc, #6366f1, #06b6d4);
+    background: linear-gradient(135deg, #9ecbff, #2f7bff, #06b6d4);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    text-shadow: 0 4px 30px rgba(99, 102, 241, 0.3);
+    text-shadow: 0 4px 30px rgba(47, 123, 255, 0.3);
 }
 
 .game-header p {
@@ -173,14 +173,14 @@ button,
     border-radius: 8px;
     padding: 12px 12px;
     cursor: pointer;
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 4px 15px rgba(47, 123, 255, 0.2);
     transition: all 0.2s ease;
 }
 
 button:not(:disabled):hover {
     transform: translateY(-2px);
     background: var(--primary-hover);
-    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 6px 20px rgba(47, 123, 255, 0.3);
 }
 
 button:not(:disabled):active {
@@ -272,7 +272,7 @@ input[type="text"]:focus {
 .game-card:hover {
     transform: translateY(-5px);
     border-color: var(--primary);
-    box-shadow: 0 10px 30px rgba(99, 102, 241, 0.15);
+    box-shadow: 0 10px 30px rgba(47, 123, 255, 0.15);
 }
 
 .game-card h2 {
@@ -465,11 +465,11 @@ input[type="text"]:focus {
     background: var(--border-hover);
 }
 
-.ship-btn[data-size="5"] .ship-dots i { background: #8b5cf6; } /* Purple */
+.ship-btn[data-size="5"] .ship-dots i { background: #ff7a1a; } /* Orange */
 .ship-btn[data-size="4"] .ship-dots i { background: #3b82f6; } /* Blue */
 .ship-btn[data-size="3"] .ship-dots i { background: #10b981; } /* Green */
 .ship-btn[data-size="2"] .ship-dots i { background: #f59e0b; } /* Yellow */
-.ship-btn[data-size="1"] .ship-dots i { background: #ec4899; } /* Pink */
+.ship-btn[data-size="1"] .ship-dots i { background: #f43f5e; } /* Rose */
 
 /* ---------- Ship sprites (static images) ---------- */
 .ship-sprite {
@@ -667,11 +667,11 @@ input[type="text"]:focus {
 
 /* Ships mapped to neon colors */
 .cell.ship { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.1); }
-.cell.ship-size-5 { background: rgba(139, 92, 246, 0.8); box-shadow: 0 0 10px rgba(139, 92, 246, 0.4); }
+.cell.ship-size-5 { background: rgba(255, 122, 26, 0.8); box-shadow: 0 0 10px rgba(255, 122, 26, 0.4); }
 .cell.ship-size-4 { background: rgba(59, 130, 246, 0.8); box-shadow: 0 0 10px rgba(59, 130, 246, 0.4); }
 .cell.ship-size-3 { background: rgba(16, 185, 129, 0.8); box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
 .cell.ship-size-2 { background: rgba(245, 158, 11, 0.8); box-shadow: 0 0 10px rgba(245, 158, 11, 0.4); }
-.cell.ship-size-1 { background: rgba(236, 72, 153, 0.8); box-shadow: 0 0 10px rgba(236, 72, 153, 0.4); }
+.cell.ship-size-1 { background: rgba(244, 63, 94, 0.8); box-shadow: 0 0 10px rgba(244, 63, 94, 0.4); }
 
 .cell.moving { box-shadow: inset 0 0 0 2px var(--accent); }
 
@@ -758,7 +758,7 @@ input[type="text"]:focus {
     background: var(--bg-main);
     border: 2px solid var(--primary);
     border-radius: 16px;
-    box-shadow: 0 0 30px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 0 30px rgba(47, 123, 255, 0.2);
 }
 
 .game-over h2 {

@@ -1,24 +1,24 @@
 /* Codenames — landing page accent (layers on core/css/home.css) */
 
 .home-content .game-card {
-    border-top-color: rgba(141, 114, 255, 0.72);
-    box-shadow: inset 0 2px 0 rgba(141, 114, 255, 0.36);
+    border-top-color: rgba(255, 122, 26, 0.72);
+    box-shadow: inset 0 2px 0 rgba(255, 122, 26, 0.36);
 }
 
 .home-content .game-card:nth-child(2) {
-    border-top-color: rgba(34, 211, 238, 0.62);
-    box-shadow: inset 0 2px 0 rgba(34, 211, 238, 0.3);
+    border-top-color: rgba(47, 123, 255, 0.66);
+    box-shadow: inset 0 2px 0 rgba(47, 123, 255, 0.32);
 }
 
 .home-content .game-card:hover {
     box-shadow:
-        inset 0 2px 0 rgba(141, 114, 255, 0.42),
-        0 22px 44px -30px rgba(2, 6, 23, 0.98);
+        inset 0 2px 0 rgba(255, 122, 26, 0.46),
+        0 22px 44px -30px rgba(1, 8, 18, 0.98);
 }
 
 .home-content .game-card:nth-child(2):hover {
-    border-color: rgba(34, 211, 238, 0.42);
+    border-color: rgba(47, 123, 255, 0.46);
     box-shadow:
-        inset 0 2px 0 rgba(34, 211, 238, 0.38),
-        0 22px 44px -30px rgba(2, 6, 23, 0.98);
+        inset 0 2px 0 rgba(47, 123, 255, 0.4),
+        0 22px 44px -30px rgba(1, 8, 18, 0.98);
 }

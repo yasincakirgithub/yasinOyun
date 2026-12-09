@@ -4,11 +4,20 @@ Tüm oyunların paylaştığı stiller bu klasörde toplanır. Oyunların kendi
 klasörlerinde yalnızca o oyuna özel görünüm (tahta, masa, kart, animasyon)
 kalmalıdır.
 
+## Tasarım dili
+
+Platform "Blueprint" temasını kullanır: derin okyanus laciverti zemin
+(`--color-bg`), elektrik mavisi birincil vurgu (`--color-accent`) ve sinyal
+turuncusu ikincil vurgu (`--color-accent-2`). Başlıklarda `Space Grotesk`,
+gövdede `Inter` kullanılır. Yeni bileşenlerde mor/pembe yerine bu token'ları
+tercih edin; oyun içi anlam taşıyan renkler (tetromino, bilardo topu, gemi
+boyası) kendi dosyalarında kalabilir.
+
 ## Dosyalar
 
 | Dosya | Kapsam | Nerede yüklenir |
 | --- | --- | --- |
-| `theme.css` | Tasarım token'ları (`--color-*`, `--radius-*`), base reset, tipografi, navbar, `.btn` / `.badge` / `.skip-link` | Tüm sayfalar |
+| `theme.css` | Tasarım token'ları (`--color-*`, `--radius-*`), base reset, tipografi, yüzen navbar + altın fiyat widget'ı, `.btn` / `.badge` / `.skip-link` | Tüm sayfalar |
 | `home.css` | Oyun lobisi / kurulum sayfaları: `.game-container`, `.game-header`, `.game-card`, `.setup-card`, `.mode-tabs`, `.choice-chip`, `.game-btn`, `.name-field`, `.round-field`, `.option-field`, `.lobby-note`, `.home-error`, yorumlar | Tüm `home.html` sayfaları |
 | `game.css` | Oyun içi ortak kabuk: `.hidden`, ortak arka plan, `.game-container`, `.game-header`, `.room-code`, `.player-info` / `.player-section`, `.turn-indicator`, `.opponent-status`, `.game-over`, `.footer`, `.ghost-btn`, `.toast` | Tüm `game_room.html` / `game.html` sayfaları |
 | `platform.css` | Ana sayfa / oyun kataloğu | `core/home.html`, `core/games.html` |

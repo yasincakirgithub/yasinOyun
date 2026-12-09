@@ -11,9 +11,9 @@
     --bg-panel: #111827;       /* Slate 900 panel rengi */
     --bg-subtle: #1e293b;      /* Slate 800 kart içi/ara zemin */
     
-    --primary: #6366f1;        /* Indigo 500 (koyu temada daha belirgin) */
-    --primary-hover: #4f46e5;
-    --primary-soft: rgba(99, 102, 241, 0.15);
+    --primary: #2f7bff;        /* Platform blue */
+    --primary-hover: #1a5fe0;
+    --primary-soft: rgba(47, 123, 255, 0.15);
     
     --success: #10b981;        /* Emerald 500 */
     --success-hover: #059669;
@@ -34,7 +34,7 @@
     /* Borders & Shadows */
     --border: #1e293b;         /* Slate 800 */
     --border-hover: #334155;   /* Slate 700 */
-    --border-focus: #818cf8;   /* Indigo 400 */
+    --border-focus: #4f9bff;   /* Focus blue */
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 20px;
@@ -99,11 +99,11 @@ body {
     font-weight: 600;
     font-size: 1.1rem;
     letter-spacing: 2px;
-    color: #a5b4fc;
+    color: #9ecbff;
     background: var(--primary-soft);
     padding: 6px 16px;
     border-radius: 9999px;
-    border: 1px solid rgba(99, 102, 241, 0.3);
+    border: 1px solid rgba(47, 123, 255, 0.3);
 }
 
 /* ---------- Buttons ---------- */
@@ -185,7 +185,7 @@ input[type="text"]:focus,
 #room-code-input:focus,
 #chat-input:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.25);
     background: #0f172a;
 }
 
@@ -309,8 +309,8 @@ input[type="text"]:focus,
 
 .opponent-status.connected {
     background: var(--primary-soft);
-    color: #a5b4fc;
-    border: 1px solid rgba(99, 102, 241, 0.4);
+    color: #9ecbff;
+    border: 1px solid rgba(47, 123, 255, 0.4);
 }
 
 .opponent-status.disconnected {

@@ -12,9 +12,9 @@
     overflow-x: hidden;
     background-color: var(--color-bg);
     background-image:
-        radial-gradient(1000px 580px at 50% -10%, rgba(124, 92, 252, 0.18), transparent 64%),
+        radial-gradient(1000px 580px at 50% -10%, rgba(47, 123, 255, 0.18), transparent 64%),
         radial-gradient(760px 440px at 92% 4%, rgba(34, 211, 238, 0.09), transparent 62%),
-        radial-gradient(640px 520px at 4% 82%, rgba(124, 92, 252, 0.07), transparent 66%),
+        radial-gradient(640px 520px at 4% 82%, rgba(47, 123, 255, 0.07), transparent 66%),
         linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
         linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
     background-size: auto, auto, auto, 46px 46px, 46px 46px;
@@ -104,10 +104,10 @@
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
-    border: 1px solid rgba(124, 92, 252, 0.3);
+    border: 1px solid rgba(47, 123, 255, 0.3);
     border-radius: 999px;
-    background: rgba(124, 92, 252, 0.13);
-    color: #c4b5fd;
+    background: rgba(47, 123, 255, 0.13);
+    color: #9ecbff;
     font-size: 0.66rem;
     font-weight: 700;
     letter-spacing: 0.1em;
@@ -258,7 +258,7 @@
     flex: none;
     border-radius: 2px;
     background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
-    box-shadow: 0 0 9px rgba(124, 92, 252, 0.65);
+    box-shadow: 0 0 9px rgba(47, 123, 255, 0.65);
 }
 
 .panel-hint {
@@ -368,16 +368,16 @@
     align-items: center;
     margin-bottom: 4px;
     padding: 9px 11px;
-    border: 1px solid rgba(124, 92, 252, 0.26);
+    border: 1px solid rgba(47, 123, 255, 0.26);
     border-radius: var(--radius-md);
     background:
         radial-gradient(140px 70px at 100% 0%, rgba(34, 211, 238, 0.14), transparent 72%),
-        linear-gradient(135deg, rgba(124, 92, 252, 0.16), rgba(34, 211, 238, 0.05));
+        linear-gradient(135deg, rgba(47, 123, 255, 0.16), rgba(34, 211, 238, 0.05));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .stat-row-hero .stat-label {
-    color: #c4b5fd;
+    color: #9ecbff;
     letter-spacing: 0.09em;
 }
 
@@ -389,7 +389,7 @@
     letter-spacing: -0.03em;
     line-height: 1;
     text-overflow: ellipsis;
-    background: linear-gradient(120deg, #67e8f9 8%, #c4b5fd 58%, #a78bfa 100%);
+    background: linear-gradient(120deg, #67e8f9 8%, #9ecbff 58%, #6fabff 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -504,15 +504,15 @@
 .board-frame {
     position: relative;
     padding: 8px;
-    border: 1px solid rgba(124, 92, 252, 0.3);
+    border: 1px solid rgba(47, 123, 255, 0.3);
     border-radius: var(--radius-lg);
     background:
-        radial-gradient(120% 60% at 50% 0%, rgba(124, 92, 252, 0.12), transparent 60%),
+        radial-gradient(120% 60% at 50% 0%, rgba(47, 123, 255, 0.12), transparent 60%),
         linear-gradient(180deg, #080d1a, #04070f);
     box-shadow:
         0 34px 80px -44px rgba(2, 6, 23, 0.98),
-        0 0 0 1px rgba(124, 92, 252, 0.1),
-        0 0 46px -18px rgba(124, 92, 252, 0.55),
+        0 0 0 1px rgba(47, 123, 255, 0.1),
+        0 0 46px -18px rgba(47, 123, 255, 0.55),
         inset 0 0 26px rgba(0, 0, 0, 0.9);
 }
 
@@ -538,7 +538,7 @@ canvas#board-canvas {
     padding: 14px;
     border-radius: inherit;
     background:
-        radial-gradient(90% 50% at 50% 0%, rgba(124, 92, 252, 0.16), transparent 70%),
+        radial-gradient(90% 50% at 50% 0%, rgba(47, 123, 255, 0.16), transparent 70%),
         rgba(4, 9, 20, 0.74);
     -webkit-backdrop-filter: blur(6px) saturate(125%);
     backdrop-filter: blur(6px) saturate(125%);
@@ -572,7 +572,7 @@ canvas#board-canvas {
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-lg);
     background:
-        radial-gradient(220px 120px at 50% 0%, rgba(124, 92, 252, 0.14), transparent 72%),
+        radial-gradient(220px 120px at 50% 0%, rgba(47, 123, 255, 0.14), transparent 72%),
         rgba(15, 23, 42, 0.94);
     box-shadow:
         var(--shadow-lg),
@@ -606,7 +606,7 @@ canvas#board-canvas {
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.12;
-    background: linear-gradient(120deg, #f8fafc 10%, #c4b5fd 62%, #67e8f9 100%);
+    background: linear-gradient(120deg, #f8fafc 10%, #9ecbff 62%, #67e8f9 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -673,7 +673,7 @@ canvas#board-canvas {
     padding: 12px 20px;
     border: 0;
     border-radius: var(--radius-sm);
-    background: linear-gradient(135deg, #8d72ff, var(--color-accent));
+    background: linear-gradient(135deg, #4f9bff, var(--color-accent));
     color: #fff;
     font-family: var(--font-sans);
     font-size: 0.88rem;
@@ -684,7 +684,7 @@ canvas#board-canvas {
     text-transform: uppercase;
     cursor: pointer;
     box-shadow:
-        0 14px 28px -16px rgba(124, 92, 252, 0.95),
+        0 14px 28px -16px rgba(47, 123, 255, 0.95),
         inset 0 1px 0 rgba(255, 255, 255, 0.16);
     transition:
         transform 0.18s var(--ease),
@@ -694,15 +694,15 @@ canvas#board-canvas {
 
 .game-btn:not(:disabled):hover {
     transform: translateY(-1px);
-    background: linear-gradient(135deg, #9b84ff, var(--color-accent-strong));
+    background: linear-gradient(135deg, #6fabff, var(--color-accent-strong));
     box-shadow:
-        0 18px 34px -16px rgba(124, 92, 252, 1),
+        0 18px 34px -16px rgba(47, 123, 255, 1),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .game-btn:not(:disabled):active {
     transform: translateY(1px);
-    box-shadow: 0 8px 16px -12px rgba(124, 92, 252, 0.8);
+    box-shadow: 0 8px 16px -12px rgba(47, 123, 255, 0.8);
 }
 
 .game-btn:disabled {
@@ -826,7 +826,7 @@ canvas#board-canvas {
 .touch-btn:not(:disabled):hover {
     border-color: rgba(34, 211, 238, 0.4);
     background:
-        linear-gradient(150deg, rgba(124, 92, 252, 0.2), rgba(15, 23, 42, 0.62));
+        linear-gradient(150deg, rgba(47, 123, 255, 0.2), rgba(15, 23, 42, 0.62));
 }
 
 .touch-btn:not(:disabled):active {
@@ -837,7 +837,7 @@ canvas#board-canvas {
 
 .touch-btn-accent {
     border-color: rgba(34, 211, 238, 0.5);
-    background: linear-gradient(145deg, rgba(124, 92, 252, 0.78), rgba(34, 211, 238, 0.5));
+    background: linear-gradient(145deg, rgba(47, 123, 255, 0.78), rgba(34, 211, 238, 0.5));
     color: #f8fafc;
     box-shadow:
         0 10px 24px -12px rgba(34, 211, 238, 0.75),
@@ -845,15 +845,15 @@ canvas#board-canvas {
 }
 
 .touch-btn-accent:not(:disabled):hover {
-    background: linear-gradient(145deg, rgba(141, 114, 255, 0.88), rgba(34, 211, 238, 0.62));
+    background: linear-gradient(145deg, rgba(47, 123, 255, 0.88), rgba(34, 211, 238, 0.62));
 }
 
 .touch-btn-wide {
     width: 100%;
     height: 52px;
     border-radius: 14px;
-    border-color: rgba(124, 92, 252, 0.38);
-    background: linear-gradient(135deg, rgba(124, 92, 252, 0.28), rgba(34, 211, 238, 0.12));
+    border-color: rgba(47, 123, 255, 0.38);
+    background: linear-gradient(135deg, rgba(47, 123, 255, 0.28), rgba(34, 211, 238, 0.12));
     color: #e9e4ff;
     font-size: 0.78rem;
     font-weight: 800;
@@ -861,8 +861,8 @@ canvas#board-canvas {
 }
 
 .touch-btn-wide:not(:disabled):hover {
-    border-color: rgba(124, 92, 252, 0.6);
-    background: linear-gradient(135deg, rgba(124, 92, 252, 0.38), rgba(34, 211, 238, 0.18));
+    border-color: rgba(47, 123, 255, 0.6);
+    background: linear-gradient(135deg, rgba(47, 123, 255, 0.38), rgba(34, 211, 238, 0.18));
 }
 
 /* --------------------------------------------------------------------------

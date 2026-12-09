@@ -8,7 +8,7 @@
     background-image:
         radial-gradient(900px 520px at 10% -10%, rgba(16, 185, 129, 0.16), transparent 60%),
         radial-gradient(900px 520px at 94% 0%, rgba(34, 211, 238, 0.10), transparent 60%),
-        radial-gradient(700px 500px at 50% 110%, rgba(124, 92, 252, 0.10), transparent 60%),
+        radial-gradient(700px 500px at 50% 110%, rgba(47, 123, 255, 0.10), transparent 60%),
         linear-gradient(180deg, rgba(11, 16, 32, 0.75), rgba(11, 16, 32, 0.96));
     background-attachment: fixed;
 }
@@ -217,9 +217,9 @@
 
 .name-input:focus {
     outline: none;
-    border-color: rgba(124, 92, 252, 0.6);
-    background: rgba(124, 92, 252, 0.05);
-    box-shadow: 0 0 0 3px rgba(124, 92, 252, 0.14);
+    border-color: rgba(47, 123, 255, 0.6);
+    background: rgba(47, 123, 255, 0.05);
+    box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.14);
 }
 
 .name-input::placeholder {
@@ -691,7 +691,7 @@
     padding: 10px 20px;
     border: 0;
     border-radius: var(--radius-sm);
-    background: linear-gradient(135deg, #8d72ff, var(--color-accent));
+    background: linear-gradient(135deg, #4f9bff, var(--color-accent));
     color: #fff;
     font-family: var(--font-ui);
     font-size: 0.8rem;
@@ -702,22 +702,22 @@
     user-select: none;
     touch-action: none;
     box-shadow:
-        0 14px 28px -16px rgba(124, 92, 252, 0.9),
+        0 14px 28px -16px rgba(47, 123, 255, 0.9),
         inset 0 1px 0 rgba(255, 255, 255, 0.16);
     transition: transform 0.18s var(--ease), box-shadow 0.18s ease, background 0.18s ease;
 }
 
 .shoot-btn:not(:disabled):hover {
     transform: translateY(-1px);
-    background: linear-gradient(135deg, #9b84ff, var(--color-accent-strong));
+    background: linear-gradient(135deg, #6fabff, var(--color-accent-strong));
     box-shadow:
-        0 18px 34px -16px rgba(124, 92, 252, 1),
+        0 18px 34px -16px rgba(47, 123, 255, 1),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .shoot-btn:not(:disabled):active {
     transform: translateY(1px);
-    box-shadow: 0 8px 16px -12px rgba(124, 92, 252, 0.8);
+    box-shadow: 0 8px 16px -12px rgba(47, 123, 255, 0.8);
 }
 
 .shoot-btn.is-charging {
@@ -963,7 +963,7 @@
     padding: 13px 22px;
     border: 0;
     border-radius: var(--radius-sm);
-    background: linear-gradient(135deg, #8d72ff, var(--color-accent));
+    background: linear-gradient(135deg, #4f9bff, var(--color-accent));
     color: #fff;
     font-family: var(--font-ui);
     font-size: 0.92rem;
@@ -972,7 +972,7 @@
     text-transform: uppercase;
     cursor: pointer;
     box-shadow:
-        0 14px 28px -16px rgba(124, 92, 252, 0.95),
+        0 14px 28px -16px rgba(47, 123, 255, 0.95),
         inset 0 1px 0 rgba(255, 255, 255, 0.16);
     transition: transform 0.18s var(--ease), box-shadow 0.18s ease, background 0.18s ease;
 }
@@ -980,16 +980,16 @@
 .game-btn:not(:disabled):hover,
 .primary:not(:disabled):hover {
     transform: translateY(-1px);
-    background: linear-gradient(135deg, #9b84ff, var(--color-accent-strong));
+    background: linear-gradient(135deg, #6fabff, var(--color-accent-strong));
     box-shadow:
-        0 18px 34px -16px rgba(124, 92, 252, 1),
+        0 18px 34px -16px rgba(47, 123, 255, 1),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .game-btn:not(:disabled):active,
 .primary:not(:disabled):active {
     transform: translateY(1px);
-    box-shadow: 0 8px 16px -12px rgba(124, 92, 252, 0.8);
+    box-shadow: 0 8px 16px -12px rgba(47, 123, 255, 0.8);
 }
 
 .game-btn:disabled,

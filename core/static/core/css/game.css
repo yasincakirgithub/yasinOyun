@@ -25,11 +25,15 @@
 
 body.game-shell-page {
     background-image:
-        linear-gradient(rgba(11, 15, 25, 0.9), rgba(11, 15, 25, 0.96)),
+        linear-gradient(rgba(124, 176, 224, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 176, 224, 0.035) 1px, transparent 1px),
+        radial-gradient(900px 500px at 10% -8%, rgba(47, 123, 255, 0.24), transparent 62%),
+        radial-gradient(760px 440px at 92% 0%, rgba(255, 122, 26, 0.14), transparent 60%),
+        linear-gradient(rgba(4, 16, 31, 0.88), rgba(4, 16, 31, 0.97)),
         url('../img/background.webp');
-    background-size: cover, cover;
-    background-position: center, center;
-    background-repeat: no-repeat, no-repeat;
+    background-size: 54px 54px, 54px 54px, auto, auto, cover, cover;
+    background-position: center, center, center, center, center, center top;
+    background-repeat: no-repeat;
     background-attachment: fixed;
 }
 
@@ -48,17 +52,19 @@ body.game-shell-page {
 }
 
 .room-code {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     margin-top: 14px;
-    padding: 6px 16px;
-    border: 1px solid rgba(34, 211, 238, 0.25);
-    border-radius: 999px;
-    background: rgba(6, 182, 212, 0.1);
-    color: var(--accent, var(--color-accent-2, #22d3ee));
+    padding: 7px 17px;
+    border: 1px solid rgba(47, 123, 255, 0.4);
+    border-radius: var(--radius-sm);
+    background: rgba(47, 123, 255, 0.12);
+    color: #9ecbff;
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     font-weight: 700;
     letter-spacing: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 /* --------------------------------------------------------------------------
@@ -68,70 +74,74 @@ body.game-shell-page {
 .player-info {
     display: flex;
     justify-content: space-between;
-    gap: 20px;
+    gap: 16px;
 }
 
 .player-section {
     flex: 1;
     padding: 18px;
+    border: 1px solid var(--color-border, rgba(124, 176, 224, 0.14));
     border-radius: var(--radius-md, 14px);
+    background:
+        linear-gradient(180deg, rgba(10, 33, 55, 0.62), rgba(4, 18, 33, 0.62));
     text-align: center;
 }
 
 .player-section h2 {
-    font-size: 1.1rem;
+    font-family: var(--font-display, sans-serif);
+    font-size: 1.05rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
 .turn-indicator,
 .opponent-status {
     display: flex;
-    min-height: 40px;
+    min-height: 42px;
     align-items: center;
     justify-content: center;
     padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-xs, 8px);
     font-size: 0.95rem;
     font-weight: 600;
 }
 
 .turn-indicator.waiting,
 .opponent-status {
-    border: 1px solid var(--border-subtle, var(--color-border, rgba(148, 163, 184, 0.14)));
-    background: rgba(148, 163, 184, 0.06);
-    color: var(--text-muted, var(--color-text-muted, #64748b));
+    border: 1px solid var(--border-subtle, var(--color-border, rgba(124, 176, 224, 0.14)));
+    background: rgba(124, 176, 224, 0.06);
+    color: var(--text-muted, var(--color-text-muted, #63839f));
 }
 
 .turn-indicator.your-turn {
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    background: rgba(16, 185, 129, 0.12);
-    color: var(--green, #10b981);
+    border: 1px solid rgba(57, 208, 198, 0.4);
+    background: rgba(57, 208, 198, 0.12);
+    color: #7fe6dc;
 }
 
 .turn-indicator.opponent-turn {
-    border: 1px solid rgba(244, 63, 94, 0.3);
-    background: rgba(244, 63, 94, 0.12);
-    color: var(--red, #f43f5e);
+    border: 1px solid rgba(255, 122, 26, 0.34);
+    background: rgba(255, 122, 26, 0.1);
+    color: #ffb066;
 }
 
 .opponent-status.connected {
-    border: 1px solid rgba(6, 182, 212, 0.3);
-    background: rgba(6, 182, 212, 0.1);
-    color: var(--cyan, var(--accent, #06b6d4));
+    border: 1px solid rgba(57, 208, 198, 0.4);
+    background: rgba(57, 208, 198, 0.1);
+    color: #7fe6dc;
 }
 
 .opponent-status.disconnected {
-    border: 1px solid rgba(244, 63, 94, 0.3);
-    background: rgba(244, 63, 94, 0.12);
-    color: var(--red, #f43f5e);
+    border: 1px solid rgba(240, 80, 80, 0.36);
+    background: rgba(240, 80, 80, 0.1);
+    color: #fca5a5;
 }
 
 .opponent-activity {
     min-height: 20px;
     margin-top: 8px;
-    color: var(--text-muted, var(--color-text-muted, #64748b));
+    color: var(--text-muted, var(--color-text-muted, #63839f));
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
     font-size: 0.85rem;
 }
@@ -152,24 +162,38 @@ body.game-shell-page {
 }
 
 .game-over {
+    position: relative;
+    overflow: hidden;
     margin-top: 24px;
-    padding: 34px 20px;
-    border: 1px solid var(--border-subtle, var(--color-border, rgba(148, 163, 184, 0.14)));
+    padding: 38px 22px;
+    border: 1px solid var(--border-subtle, var(--color-border, rgba(124, 176, 224, 0.14)));
     border-radius: var(--radius-lg, 18px);
-    background: rgba(17, 24, 39, 0.72);
+    background:
+        linear-gradient(180deg, rgba(10, 33, 55, 0.78), rgba(4, 18, 33, 0.88));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     text-align: center;
 }
 
+.game-over::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+}
+
 .game-over h2 {
-    font-size: 2.2rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
+    font-family: var(--font-display, sans-serif);
+    font-size: 2.15rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
 }
 
 .footer {
-    margin-top: 32px;
-    color: var(--text-muted, var(--color-text-muted, #64748b));
+    margin-top: 34px;
+    color: var(--text-muted, var(--color-text-muted, #63839f));
     font-size: 0.85rem;
     text-align: center;
 }
@@ -186,11 +210,11 @@ body.game-shell-page {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 7px 14px;
-    border: 1px solid var(--color-border, rgba(148, 163, 184, 0.14));
+    padding: 8px 15px;
+    border: 1px solid var(--color-border, rgba(124, 176, 224, 0.14));
     border-radius: var(--radius-xs, 8px);
     background: transparent;
-    color: var(--color-text-secondary, #94a3b8);
+    color: var(--color-text-secondary, #9ab8d4);
     font-family: var(--font-ui, sans-serif);
     font-size: 0.8rem;
     font-weight: 600;
@@ -199,39 +223,39 @@ body.game-shell-page {
 }
 
 :where(.ghost-btn):hover {
-    border-color: var(--color-border-strong, rgba(148, 163, 184, 0.26));
-    background: rgba(148, 163, 184, 0.06);
-    color: var(--color-text, #f8fafc);
+    border-color: var(--color-border-strong, rgba(124, 176, 224, 0.3));
+    background: rgba(47, 123, 255, 0.1);
+    color: var(--color-text, #f2f8ff);
 }
 
 :where(.ghost-btn):active {
-    background: rgba(148, 163, 184, 0.12);
+    background: rgba(47, 123, 255, 0.16);
 }
 
 :where(.ghost-btn).small {
-    padding: 4px 10px;
+    padding: 5px 11px;
     font-size: 0.72rem;
 }
 
 .toast {
     position: fixed;
-    bottom: 30px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     z-index: 1000;
-    max-width: min(92vw, 520px);
-    padding: 12px 22px;
+    max-width: min(92vw, 540px);
+    padding: 13px 24px;
     transform: translateX(-50%);
-    border: 1px solid var(--border-subtle, var(--color-border, rgba(148, 163, 184, 0.14)));
-    border-radius: 999px;
-    background: rgba(21, 29, 48, 0.98);
-    color: var(--text-main, var(--color-text, #f8fafc));
-    box-shadow: 0 24px 50px -24px rgba(2, 6, 23, 0.95);
+    border: 1px solid var(--border-subtle, var(--color-border, rgba(124, 176, 224, 0.14)));
+    border-radius: var(--radius-sm, 10px);
+    background: rgba(4, 18, 33, 0.98);
+    color: var(--text-main, var(--color-text, #f2f8ff));
+    box-shadow: 0 26px 54px -26px rgba(1, 8, 18, 1);
     font-size: 0.9rem;
     text-align: center;
 }
 
 .toast.error {
-    border-color: rgba(239, 68, 68, 0.42);
+    border-color: rgba(240, 80, 80, 0.44);
     color: #fca5a5;
 }
 
@@ -246,7 +270,11 @@ body.game-shell-page {
 
     .player-info {
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
+    }
+
+    .game-over {
+        padding: 30px 18px;
     }
 
     .game-over h2 {

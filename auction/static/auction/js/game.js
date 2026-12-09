@@ -187,8 +187,8 @@
     function themeColors() {
         var selected = state && state.theme_info ? state.theme_info.selected_theme : null;
         return {
-            accent: (selected && selected.accent) || '#a855f7',
-            accent2: (selected && selected.accent_2) || '#ec4899',
+            accent: (selected && selected.accent) || '#2f7bff',
+            accent2: (selected && selected.accent_2) || '#ff7a1a',
         };
     }
 
@@ -393,8 +393,8 @@
 
         var selectedTheme = next.theme_info && next.theme_info.selected_theme;
         if (selectedTheme) {
-            body.style.setProperty('--theme-accent', selectedTheme.accent || '#a855f7');
-            body.style.setProperty('--theme-accent-2', selectedTheme.accent_2 || '#ec4899');
+            body.style.setProperty('--theme-accent', selectedTheme.accent || '#2f7bff');
+            body.style.setProperty('--theme-accent-2', selectedTheme.accent_2 || '#ff7a1a');
         }
 
         if (status === 'WAITING' || status === 'CONFIGURING') {
@@ -626,8 +626,8 @@
             var html = '<div class="auction-theme-grid">';
             themes.forEach(function (theme) {
                 var isSelected = selectedTheme && selectedTheme.id === theme.id;
-                var accent = theme.accent || '#a855f7';
-                var accent2 = theme.accent_2 || '#ec4899';
+                var accent = theme.accent || '#2f7bff';
+                var accent2 = theme.accent_2 || '#ff7a1a';
                 var coverImage = theme.cover_image || '';
                 html += '<button type="button" class="auction-theme-card' + (isSelected ? ' selected' : '') + '"'
                     + ' data-theme-id="' + escapeXml(theme.id) + '"'

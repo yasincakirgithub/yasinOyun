@@ -11,23 +11,23 @@
 }
 
 .auction-game-page {
-    --auction-purple: #a855f7;
-    --auction-purple-bright: #c084fc;
-    --auction-purple-soft: rgba(168, 85, 247, 0.14);
+    --auction-blue: #2f7bff;
+    --auction-blue-bright: #4f9bff;
+    --auction-blue-soft: rgba(47, 123, 255, 0.14);
     --auction-gold: #fbbf24;
     --auction-gold-soft: rgba(251, 191, 36, 0.14);
-    --auction-pink: #ec4899;
+    --auction-orange: #ff7a1a;
     --auction-green: #22c55e;
     --auction-green-bright: #4ade80;
     --auction-red: #f87171;
-    --auction-dark: #0f0a1a;
-    --auction-darker: #080510;
-    --theme-accent: #a855f7;
-    --theme-accent-2: #ec4899;
+    --auction-dark: #04101f;
+    --auction-darker: #04101f;
+    --theme-accent: #2f7bff;
+    --theme-accent-2: #ff7a1a;
     min-height: 100vh;
     background-image:
-        radial-gradient(800px 500px at 10% -10%, rgba(168, 85, 247, 0.18), transparent 60%),
-        radial-gradient(600px 400px at 90% 10%, rgba(236, 72, 153, 0.12), transparent 55%),
+        radial-gradient(800px 500px at 10% -10%, rgba(47, 123, 255, 0.18), transparent 60%),
+        radial-gradient(600px 400px at 90% 10%, rgba(255, 122, 26, 0.12), transparent 55%),
         linear-gradient(180deg, var(--auction-darker), var(--auction-dark) 50%, var(--color-bg) 90%),
         url('/static/core/img/background.webp');
     background-size: auto, auto, cover, cover;
@@ -45,8 +45,8 @@
     gap: 18px;
     min-height: 60px;
     padding: 8px 20px;
-    border-bottom: 1px solid rgba(192, 132, 252, 0.15);
-    background: rgba(15, 10, 26, 0.92);
+    border-bottom: 1px solid rgba(79, 155, 255, 0.15);
+    background: rgba(4, 18, 33, 0.92);
     backdrop-filter: blur(18px) saturate(150%);
 }
 
@@ -63,8 +63,8 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    color: #0f0a1a;
-    background: linear-gradient(135deg, #c084fc, #a855f7);
+    color: #04101f;
+    background: linear-gradient(135deg, #4f9bff, #2f7bff);
     font-size: 15px;
     font-weight: 900;
 }
@@ -73,7 +73,7 @@
     font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.01em;
-    background: linear-gradient(90deg, #c084fc, #fbbf24);
+    background: linear-gradient(90deg, #4f9bff, #fbbf24);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -95,9 +95,9 @@
 
 .auction-room-code {
     padding: 5px 10px;
-    border: 1px solid rgba(192, 132, 252, 0.24);
+    border: 1px solid rgba(79, 155, 255, 0.24);
     border-radius: 8px;
-    background: rgba(168, 85, 247, 0.07);
+    background: rgba(47, 123, 255, 0.07);
     color: var(--color-text);
     font-family: var(--font-mono);
     font-size: 13px;
@@ -108,7 +108,7 @@
 }
 
 .auction-room-code:hover {
-    border-color: var(--auction-purple-bright);
+    border-color: var(--auction-blue-bright);
 }
 
 .auction-icon-btn {
@@ -193,8 +193,8 @@
 .auction-spinner {
     width: 44px;
     height: 44px;
-    border: 3px solid rgba(168, 85, 247, 0.2);
-    border-top-color: var(--auction-purple);
+    border: 3px solid rgba(47, 123, 255, 0.2);
+    border-top-color: var(--auction-blue);
     border-radius: 50%;
     animation: auction-spin 0.9s linear infinite;
 }
@@ -227,9 +227,9 @@
     width: 100%;
     max-width: 380px;
     padding: 28px 24px;
-    border: 1px solid rgba(192, 132, 252, 0.18);
+    border: 1px solid rgba(79, 155, 255, 0.18);
     border-radius: 18px;
-    background: rgba(15, 10, 26, 0.9);
+    background: rgba(4, 18, 33, 0.9);
     backdrop-filter: blur(16px);
     text-align: center;
 }
@@ -238,8 +238,8 @@
     display: inline-block;
     padding: 3px 10px;
     border-radius: 999px;
-    background: rgba(168, 85, 247, 0.12);
-    color: var(--auction-purple-bright);
+    background: rgba(47, 123, 255, 0.12);
+    color: var(--auction-blue-bright);
     font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
@@ -260,7 +260,7 @@
 }
 
 .auction-gate-card .auction-muted strong {
-    color: var(--auction-purple-bright);
+    color: var(--auction-blue-bright);
 }
 
 .auction-label {
@@ -275,9 +275,9 @@
 .auction-input {
     width: 100%;
     padding: 12px 14px;
-    border: 1px solid rgba(192, 132, 252, 0.2);
+    border: 1px solid rgba(79, 155, 255, 0.2);
     border-radius: 10px;
-    background: rgba(15, 10, 26, 0.8);
+    background: rgba(4, 18, 33, 0.8);
     color: var(--color-text);
     font-size: 14.5px;
     font-family: inherit;
@@ -287,8 +287,8 @@
 }
 
 .auction-input:focus {
-    border-color: var(--auction-purple);
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+    border-color: var(--auction-blue);
+    box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.2);
 }
 
 .auction-error {
@@ -319,7 +319,7 @@
 }
 
 .auction-btn-primary {
-    background: linear-gradient(135deg, #a855f7, #9333ea);
+    background: linear-gradient(135deg, #2f7bff, #1a5fe0);
     color: white;
     width: 100%;
 }
@@ -330,19 +330,19 @@
 }
 
 .auction-btn-secondary {
-    background: rgba(192, 132, 252, 0.12);
-    color: var(--auction-purple-bright);
-    border: 1px solid rgba(192, 132, 252, 0.2);
+    background: rgba(79, 155, 255, 0.12);
+    color: var(--auction-blue-bright);
+    border: 1px solid rgba(79, 155, 255, 0.2);
     width: 100%;
 }
 
 .auction-btn-secondary:hover:not(:disabled) {
-    background: rgba(192, 132, 252, 0.2);
+    background: rgba(79, 155, 255, 0.2);
 }
 
 .auction-btn-gold {
     background: linear-gradient(135deg, #fbbf24, #f59e0b);
-    color: #0f0a1a;
+    color: #04101f;
     width: 100%;
 }
 
@@ -386,7 +386,7 @@
 }
 
 .auction-link:hover {
-    color: var(--auction-purple-bright);
+    color: var(--auction-blue-bright);
 }
 
 /* Lobby */
@@ -438,8 +438,8 @@
     gap: 6px;
     padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(168, 85, 247, 0.12);
-    color: var(--auction-purple-bright);
+    background: rgba(47, 123, 255, 0.12);
+    color: var(--auction-blue-bright);
     font-size: 11.5px;
     font-weight: 700;
 }
@@ -457,9 +457,9 @@
 }
 
 .auction-panel {
-    border: 1px solid rgba(192, 132, 252, 0.14);
+    border: 1px solid rgba(79, 155, 255, 0.14);
     border-radius: 16px;
-    background: rgba(15, 10, 26, 0.85);
+    background: rgba(4, 18, 33, 0.85);
     backdrop-filter: blur(12px);
     overflow: hidden;
 }
@@ -470,7 +470,7 @@
 
 .auction-panel.auction-theme-bar .auction-panel-head {
     padding: 10px 16px;
-    border-bottom: 1px solid rgba(192, 132, 252, 0.08);
+    border-bottom: 1px solid rgba(79, 155, 255, 0.08);
 }
 
 .auction-panel.auction-theme-bar .auction-theme-select {
@@ -483,7 +483,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 14px 18px;
-    border-bottom: 1px solid rgba(192, 132, 252, 0.1);
+    border-bottom: 1px solid rgba(79, 155, 255, 0.1);
 }
 
 .auction-panel-head h2 {
@@ -503,7 +503,7 @@
     padding: 10px 12px;
     border-radius: 10px;
     margin-bottom: 6px;
-    background: rgba(168, 85, 247, 0.05);
+    background: rgba(47, 123, 255, 0.05);
 }
 
 .auction-lobby-avatar {
@@ -512,8 +512,8 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #a855f7, #ec4899);
-    color: #0f0a1a;
+    background: linear-gradient(135deg, #2f7bff, #ff7a1a);
+    color: #04101f;
     font-size: 12px;
     font-weight: 800;
 }
@@ -543,8 +543,8 @@
     padding: 14px 16px;
     margin: 8px 12px 12px;
     border-radius: 12px;
-    background: rgba(168, 85, 247, 0.08);
-    border: 1px solid rgba(192, 132, 252, 0.15);
+    background: rgba(47, 123, 255, 0.08);
+    border: 1px solid rgba(79, 155, 255, 0.15);
 }
 
 .auction-start-box > div {
@@ -606,9 +606,9 @@
 .auction-setting input {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid rgba(192, 132, 252, 0.2);
+    border: 1px solid rgba(79, 155, 255, 0.2);
     border-radius: 8px;
-    background: rgba(15, 10, 26, 0.8);
+    background: rgba(4, 18, 33, 0.8);
     color: var(--color-text);
     font-size: 13.5px;
     font-family: var(--font-mono);
@@ -618,8 +618,8 @@
 .auction-setting select:focus,
 .auction-setting input:focus {
     outline: none;
-    border-color: var(--theme-accent, var(--auction-purple));
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.16);
+    border-color: var(--theme-accent, var(--auction-blue));
+    box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.16);
 }
 
 .auction-theme-select {
@@ -637,10 +637,10 @@
     display: flex;
     flex-direction: column;
     padding: 0;
-    border: 2px solid rgba(192, 132, 252, 0.14);
+    border: 2px solid rgba(79, 155, 255, 0.14);
     border-radius: 12px;
     overflow: hidden;
-    background: rgba(15, 10, 26, 0.7);
+    background: rgba(4, 18, 33, 0.7);
     color: var(--color-text);
     font-family: inherit;
     text-align: left;
@@ -650,13 +650,13 @@
 
 .auction-theme-card-small:hover:not(:disabled) {
     transform: translateY(-2px);
-    border-color: var(--theme-accent, var(--auction-purple));
+    border-color: var(--theme-accent, var(--auction-blue));
 }
 
 .auction-theme-card-small.selected {
-    border-color: var(--theme-accent, var(--auction-purple));
+    border-color: var(--theme-accent, var(--auction-blue));
     box-shadow:
-        0 0 0 2px rgba(168, 85, 247, 0.25),
+        0 0 0 2px rgba(47, 123, 255, 0.25),
         0 16px 32px -24px rgba(2, 6, 23, 0.95);
 }
 
@@ -674,11 +674,11 @@
     min-height: 84px;
     padding: 12px;
     background:
-        radial-gradient(120px 80px at 80% 0%, color-mix(in srgb, var(--theme-accent, #a855f7) 55%, transparent), transparent 70%),
+        radial-gradient(120px 80px at 80% 0%, color-mix(in srgb, var(--theme-accent, #2f7bff) 55%, transparent), transparent 70%),
         linear-gradient(135deg,
-            color-mix(in srgb, var(--theme-accent-2, #ec4899) 52%, #0f0a1a),
-            color-mix(in srgb, var(--theme-accent, #a855f7) 46%, #0f0a1a) 58%,
-            #0b0716);
+            color-mix(in srgb, var(--theme-accent-2, #ff7a1a) 52%, #04101f),
+            color-mix(in srgb, var(--theme-accent, #2f7bff) 46%, #04101f) 58%,
+            #04101f);
     overflow: hidden;
 }
 
@@ -724,7 +724,7 @@
 }
 
 .auction-theme-count {
-    color: var(--theme-accent, var(--auction-purple-bright));
+    color: var(--theme-accent, var(--auction-blue-bright));
     font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -739,8 +739,8 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: var(--theme-accent, var(--auction-purple));
-    color: #0f0a1a;
+    background: var(--theme-accent, var(--auction-blue));
+    color: #04101f;
     font-size: 11px;
     font-weight: 900;
     z-index: 2;
@@ -773,11 +773,11 @@
     gap: 6px;
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgba(168, 85, 247, 0.12);
+    background: rgba(47, 123, 255, 0.12);
     font-family: var(--font-mono);
     font-size: 13.5px;
     font-weight: 700;
-    color: var(--auction-purple-bright);
+    color: var(--auction-blue-bright);
     min-width: 70px;
     justify-content: center;
 }
@@ -786,7 +786,7 @@
     flex: 1;
     height: 6px;
     border-radius: 999px;
-    background: rgba(192, 132, 252, 0.15);
+    background: rgba(79, 155, 255, 0.15);
     overflow: hidden;
 }
 
@@ -795,7 +795,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, var(--theme-accent, #a855f7), var(--theme-accent-2, #ec4899));
+    background: linear-gradient(90deg, var(--theme-accent, #2f7bff), var(--theme-accent-2, #ff7a1a));
     transform-origin: left;
     transform: scaleX(var(--progress, 0));
     transition: transform 0.4s ease-out;
@@ -861,14 +861,14 @@
     gap: 10px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(168, 85, 247, 0.05);
+    background: rgba(47, 123, 255, 0.05);
     border: 1px solid transparent;
     transition: all 0.2s;
 }
 
 .auction-player-card.is-me {
-    border-color: var(--auction-purple);
-    background: rgba(168, 85, 247, 0.1);
+    border-color: var(--auction-blue);
+    background: rgba(47, 123, 255, 0.1);
 }
 
 .auction-player-avatar {
@@ -877,8 +877,8 @@
     width: 34px;
     height: 34px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #a855f7, #ec4899);
-    color: #0f0a1a;
+    background: linear-gradient(135deg, #2f7bff, #ff7a1a);
+    color: #04101f;
     font-size: 11.5px;
     font-weight: 800;
 }
@@ -905,8 +905,8 @@
     font-weight: 700;
     padding: 1px 5px;
     border-radius: 999px;
-    background: rgba(168, 85, 247, 0.15);
-    color: var(--auction-purple-bright);
+    background: rgba(47, 123, 255, 0.15);
+    color: var(--auction-blue-bright);
 }
 
 .auction-player-stats {
@@ -937,9 +937,9 @@
 
 .auction-character-card {
     position: relative;
-    border: 1px solid rgba(192, 132, 252, 0.18);
+    border: 1px solid rgba(79, 155, 255, 0.18);
     border-radius: 20px;
-    background: rgba(15, 10, 26, 0.9);
+    background: rgba(4, 18, 33, 0.9);
     backdrop-filter: blur(16px);
     overflow: hidden;
     width: 100%;
@@ -950,8 +950,8 @@
     aspect-ratio: 3 / 4;
     overflow: hidden;
     background:
-        radial-gradient(60% 50% at 50% 34%, color-mix(in srgb, var(--theme-accent, #a855f7) 34%, transparent), transparent 72%),
-        linear-gradient(160deg, color-mix(in srgb, var(--theme-accent-2, #ec4899) 32%, #0f0a1a), #0b0716);
+        radial-gradient(60% 50% at 50% 34%, color-mix(in srgb, var(--theme-accent, #2f7bff) 34%, transparent), transparent 72%),
+        linear-gradient(160deg, color-mix(in srgb, var(--theme-accent-2, #ff7a1a) 32%, #04101f), #04101f);
 }
 
 .auction-character-image-wrapper img {
@@ -968,7 +968,7 @@
 .auction-character-glow {
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.15), transparent 70%);
+    background: radial-gradient(ellipse at center, rgba(47, 123, 255, 0.15), transparent 70%);
     pointer-events: none;
 }
 
@@ -980,7 +980,7 @@
     font-size: 22px;
     font-weight: 800;
     margin: 0 0 8px;
-    background: linear-gradient(90deg, #fff, #c084fc);
+    background: linear-gradient(90deg, #fff, #4f9bff);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -1031,8 +1031,8 @@
     gap: 8px;
     padding: 14px 20px;
     border-radius: 14px;
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(236, 72, 153, 0.1));
-    border: 1px solid rgba(192, 132, 252, 0.2);
+    background: linear-gradient(135deg, rgba(47, 123, 255, 0.15), rgba(255, 122, 26, 0.1));
+    border: 1px solid rgba(79, 155, 255, 0.2);
 }
 
 .auction-timer-value {
@@ -1047,7 +1047,7 @@
 .auction-timer-unit {
     font-size: 13.5px;
     font-weight: 700;
-    color: var(--auction-purple-bright);
+    color: var(--auction-blue-bright);
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
@@ -1056,7 +1056,7 @@
     height: 6px;
     margin-top: 10px;
     border-radius: 999px;
-    background: rgba(192, 132, 252, 0.15);
+    background: rgba(79, 155, 255, 0.15);
     overflow: hidden;
 }
 
@@ -1064,7 +1064,7 @@
     height: 100%;
     width: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #a855f7, #ec4899, #fbbf24);
+    background: linear-gradient(90deg, #2f7bff, #ff7a1a, #fbbf24);
     transform-origin: left;
     transform: scaleX(1);
     transition: transform 0.1s linear, background 0.2s;
@@ -1096,9 +1096,9 @@
 }
 
 .auction-bid-section {
-    border: 1px solid rgba(192, 132, 252, 0.14);
+    border: 1px solid rgba(79, 155, 255, 0.14);
     border-radius: 14px;
-    background: rgba(168, 85, 247, 0.05);
+    background: rgba(47, 123, 255, 0.05);
     padding: 16px;
 }
 
@@ -1133,10 +1133,10 @@
     flex: 1;
     min-width: 70px;
     padding: 10px 8px;
-    border: 1px solid rgba(192, 132, 252, 0.2);
+    border: 1px solid rgba(79, 155, 255, 0.2);
     border-radius: 8px;
-    background: rgba(15, 10, 26, 0.7);
-    color: var(--auction-purple-bright);
+    background: rgba(4, 18, 33, 0.7);
+    color: var(--auction-blue-bright);
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -1144,8 +1144,8 @@
 }
 
 .auction-bid-quick:hover:not(:disabled) {
-    background: rgba(168, 85, 247, 0.15);
-    border-color: var(--auction-purple);
+    background: rgba(47, 123, 255, 0.15);
+    border-color: var(--auction-blue);
 }
 
 .auction-bid-custom {
@@ -1164,9 +1164,9 @@
     flex: 1 1 auto;
     min-width: 0;
     padding: 10px 12px;
-    border: 1px solid rgba(192, 132, 252, 0.2);
+    border: 1px solid rgba(79, 155, 255, 0.2);
     border-radius: 8px;
-    background: rgba(15, 10, 26, 0.8);
+    background: rgba(4, 18, 33, 0.8);
     color: var(--color-text);
     font-size: 13.5px;
     font-family: var(--font-mono);
@@ -1200,8 +1200,8 @@
     aspect-ratio: 3 / 4;
     border-radius: 10px;
     overflow: hidden;
-    border: 1px solid rgba(192, 132, 252, 0.14);
-    background: rgba(15, 10, 26, 0.8);
+    border: 1px solid rgba(79, 155, 255, 0.14);
+    background: rgba(4, 18, 33, 0.8);
 }
 
 .auction-collection-item img {
@@ -1223,14 +1223,14 @@
 }
 
 .auction-collection-item img {
-    background: rgba(168, 85, 247, 0.08);
+    background: rgba(47, 123, 255, 0.08);
 }
 
 .auction-empty-collection,
 .auction-empty-synergy {
     grid-column: 1 / -1;
     padding: 18px 12px;
-    border: 1px dashed rgba(192, 132, 252, 0.2);
+    border: 1px dashed rgba(79, 155, 255, 0.2);
     border-radius: 10px;
     color: var(--color-text-muted);
     font-size: 12px;
@@ -1240,8 +1240,8 @@
 .auction-empty-synergy {
     padding: 12px;
     border-style: solid;
-    border-color: rgba(192, 132, 252, 0.1);
-    background: rgba(168, 85, 247, 0.04);
+    border-color: rgba(79, 155, 255, 0.1);
+    background: rgba(47, 123, 255, 0.04);
 }
 
 .auction-badge.is-green {
@@ -1281,8 +1281,8 @@
     gap: 10px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(168, 85, 247, 0.06);
-    border: 1px solid rgba(192, 132, 252, 0.1);
+    background: rgba(47, 123, 255, 0.06);
+    border: 1px solid rgba(79, 155, 255, 0.1);
 }
 
 .auction-synergy-item.incomplete {
@@ -1298,7 +1298,7 @@
     height: 28px;
     border-radius: 8px;
     background: linear-gradient(135deg, #fbbf24, #f59e0b);
-    color: #0f0a1a;
+    color: #04101f;
     font-size: 12px;
 }
 
@@ -1355,7 +1355,7 @@
     font-size: clamp(28px, 5vw, 40px);
     font-weight: 900;
     margin: 0 0 8px;
-    background: linear-gradient(90deg, #fbbf24, #c084fc, #ec4899);
+    background: linear-gradient(90deg, #fbbf24, #4f9bff, #ff7a1a);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -1374,8 +1374,8 @@
     padding: 16px 20px;
     margin-bottom: 10px;
     border-radius: 14px;
-    background: rgba(15, 10, 26, 0.85);
-    border: 1px solid rgba(192, 132, 252, 0.12);
+    background: rgba(4, 18, 33, 0.85);
+    border: 1px solid rgba(79, 155, 255, 0.12);
     transition: all 0.2s;
 }
 
@@ -1386,7 +1386,7 @@
 }
 
 .auction-ranking-item.rank-2 {
-    border-color: rgba(192, 132, 252, 0.4);
+    border-color: rgba(79, 155, 255, 0.4);
 }
 
 .auction-ranking-item.rank-3 {
@@ -1401,7 +1401,7 @@
     border-radius: 12px;
     font-size: 16px;
     font-weight: 900;
-    color: #0f0a1a;
+    color: #04101f;
     flex-shrink: 0;
 }
 
@@ -1410,7 +1410,7 @@
 }
 
 .auction-rank-badge.rank-2 {
-    background: linear-gradient(135deg, #c084fc, #a855f7);
+    background: linear-gradient(135deg, #4f9bff, #2f7bff);
 }
 
 .auction-rank-badge.rank-3 {
@@ -1418,8 +1418,8 @@
 }
 
 .auction-rank-badge.rank-other {
-    background: rgba(192, 132, 252, 0.15);
-    color: var(--auction-purple-bright);
+    background: rgba(79, 155, 255, 0.15);
+    color: var(--auction-blue-bright);
 }
 
 .auction-ranking-info {
@@ -1442,8 +1442,8 @@
     font-weight: 800;
     padding: 1px 6px;
     border-radius: 999px;
-    background: rgba(168, 85, 247, 0.15);
-    color: var(--auction-purple-bright);
+    background: rgba(47, 123, 255, 0.15);
+    color: var(--auction-blue-bright);
 }
 
 .auction-ranking-stats {
@@ -1484,9 +1484,9 @@
     width: 100%;
     max-width: 400px;
     padding: 24px;
-    border: 1px solid rgba(192, 132, 252, 0.18);
+    border: 1px solid rgba(79, 155, 255, 0.18);
     border-radius: 18px;
-    background: rgba(15, 10, 26, 0.95);
+    background: rgba(4, 18, 33, 0.95);
     backdrop-filter: blur(16px);
     text-align: center;
     animation: auction-pop-in 0.25s ease;
@@ -1525,8 +1525,8 @@
     z-index: 300;
     padding: 12px 20px;
     border-radius: 10px;
-    background: rgba(15, 10, 26, 0.95);
-    border: 1px solid rgba(192, 132, 252, 0.2);
+    background: rgba(4, 18, 33, 0.95);
+    border: 1px solid rgba(79, 155, 255, 0.2);
     color: var(--color-text);
     font-size: 13.5px;
     font-weight: 600;
@@ -1562,14 +1562,14 @@
 .auction-player-cards::-webkit-scrollbar-thumb,
 .auction-collection-panel::-webkit-scrollbar-thumb,
 .auction-sidebar::-webkit-scrollbar-thumb {
-    background: rgba(192, 132, 252, 0.25);
+    background: rgba(79, 155, 255, 0.25);
     border-radius: 999px;
 }
 
 .auction-player-cards::-webkit-scrollbar-thumb:hover,
 .auction-collection-panel::-webkit-scrollbar-thumb:hover,
 .auction-sidebar::-webkit-scrollbar-thumb:hover {
-    background: rgba(192, 132, 252, 0.4);
+    background: rgba(79, 155, 255, 0.4);
 }
 
 /* Responsive */
@@ -1643,7 +1643,7 @@
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
-    scrollbar-color: var(--theme-accent, var(--auction-purple)) transparent;
+    scrollbar-color: var(--theme-accent, var(--auction-blue)) transparent;
 }
 
 .auction-theme-grid::-webkit-scrollbar {
@@ -1655,7 +1655,7 @@
 }
 
 .auction-theme-grid::-webkit-scrollbar-thumb {
-    background: var(--theme-accent, var(--auction-purple));
+    background: var(--theme-accent, var(--auction-blue));
     border-radius: 999px;
 }
 
@@ -1664,10 +1664,10 @@
     display: flex;
     flex-direction: column;
     padding: 0;
-    border: 2px solid rgba(192, 132, 252, 0.14);
+    border: 2px solid rgba(79, 155, 255, 0.14);
     border-radius: 12px;
     overflow: hidden;
-    background: rgba(15, 10, 26, 0.7);
+    background: rgba(4, 18, 33, 0.7);
     color: var(--color-text);
     font-family: inherit;
     text-align: left;
@@ -1681,14 +1681,14 @@
 
 .auction-theme-card:hover:not(:disabled) {
     transform: translateY(-2px);
-    border-color: var(--theme-accent, var(--auction-purple));
+    border-color: var(--theme-accent, var(--auction-blue));
     box-shadow: 0 12px 24px -12px rgba(2, 6, 23, 0.95);
 }
 
 .auction-theme-card.selected {
-    border-color: var(--theme-accent, var(--auction-purple));
+    border-color: var(--theme-accent, var(--auction-blue));
     box-shadow:
-        0 0 0 2px rgba(168, 85, 247, 0.35),
+        0 0 0 2px rgba(47, 123, 255, 0.35),
         0 16px 32px -16px rgba(2, 6, 23, 0.95);
 }
 
@@ -1705,11 +1705,11 @@
     justify-content: flex-end;
     overflow: hidden;
     background:
-        radial-gradient(100px 70px at 80% 0%, color-mix(in srgb, var(--theme-accent, #a855f7) 60%, transparent), transparent 70%),
+        radial-gradient(100px 70px at 80% 0%, color-mix(in srgb, var(--theme-accent, #2f7bff) 60%, transparent), transparent 70%),
         linear-gradient(135deg,
-            color-mix(in srgb, var(--theme-accent-2, #ec4899) 55%, #0f0a1a),
-            color-mix(in srgb, var(--theme-accent, #a855f7) 50%, #0f0a1a) 60%,
-            #0b0716);
+            color-mix(in srgb, var(--theme-accent-2, #ff7a1a) 55%, #04101f),
+            color-mix(in srgb, var(--theme-accent, #2f7bff) 50%, #04101f) 60%,
+            #04101f);
 }
 
 .auction-theme-cover-image {
@@ -1772,8 +1772,8 @@
     margin-top: 2px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: linear-gradient(135deg, var(--theme-accent, #a855f7), var(--theme-accent-2, #ec4899));
-    color: #0f0a1a;
+    background: linear-gradient(135deg, var(--theme-accent, #2f7bff), var(--theme-accent-2, #ff7a1a));
+    color: #04101f;
     font-size: 8.5px;
     font-weight: 800;
     letter-spacing: 0.05em;
@@ -1791,8 +1791,8 @@
     margin-bottom: 12px;
     padding: 8px 12px;
     border-radius: 8px;
-    background: rgba(168, 85, 247, 0.08);
-    border: 1px solid rgba(192, 132, 252, 0.15);
+    background: rgba(47, 123, 255, 0.08);
+    border: 1px solid rgba(79, 155, 255, 0.15);
     color: var(--color-text-secondary);
     font-size: 11.5px;
     font-weight: 500;
