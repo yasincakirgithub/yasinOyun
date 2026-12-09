@@ -677,6 +677,60 @@ select {
 }
 
 /* ==========================================================================
+   Shared form primitive
+   --------------------------------------------------------------------------
+   Lives in theme.css (not home.css) because in-room game screens load only
+   theme.css + game.css. Master Chef's lobby uses it inside the game room.
+   ========================================================================== */
+
+.round-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: rgba(6, 24, 42, 0.55);
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.round-field label {
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.round-field select {
+    padding: 7px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xs);
+    background: var(--bg-input);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    outline: none;
+}
+
+.round-field select:focus {
+    border-color: rgba(255, 122, 26, 0.6);
+    box-shadow: var(--ring-orange);
+}
+
+.round-field select:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* ==========================================================================
    Motion preferences
    ========================================================================== */
 
