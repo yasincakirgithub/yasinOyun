@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from datetime import datetime
 
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
@@ -31,6 +32,8 @@ class GameConsumer(AsyncWebsocketConsumer):
         self.session_token = ''
         self._timer_task = None
         self._timer_deadline = None
+        self._advance_task = None
+        self._advance_deadline = None
         self._finishing = False
         self._closed = False
 
@@ -54,6 +57,7 @@ class GameConsumer(AsyncWebsocketConsumer):
     async def disconnect(self, close_code):
         self._closed = True
         self._cancel_timer()
+        self._cancel_advance()
         if self.room_group_name:
             await self.channel_layer.group_discard(
                 self.room_group_name, self.channel_name
@@ -235,7 +239,14 @@ class GameConsumer(AsyncWebsocketConsumer):
             await self.send_error('Çok fazla yeni el isteği. Biraz bekle.', 'rate_limited')
             return
         self._finishing = False
-        await self._call(services.rematch, self.room_code, self.player_id)
+        self._cancel_advance()
+        try:
+            await self._call(services.rematch, self.room_code, self.player_id)
+        except ApiError as exc:
+            # The automatic transition may have started the next dish a moment
+            # before the host pressed the button; both are idempotent outcomes.
+            if exc.code != 'round_running':
+                raise
         await self._broadcast_state()
 
     # ------------------------------------------------------------------
@@ -284,6 +295,56 @@ class GameConsumer(AsyncWebsocketConsumer):
         # Never cancel the task that is currently finalizing the round.
         if task and not task.done() and task is not asyncio.current_task():
             task.cancel()
+
+    def _cancel_advance(self):
+        task = self._advance_task
+        self._advance_task = None
+        self._advance_deadline = None
+        # A task may broadcast state, which calls back into send_state; never
+        # cancel the task that is currently running.
+        if task and not task.done() and task is not asyncio.current_task():
+            task.cancel()
+
+    def _arm_auto_advance(self, deadline_iso=None):
+        """Start the next dish once the result countdown expires.
+
+        Every authenticated socket arms its own timer, so the round advances
+        even if the socket that judged it disappears; the service transition is
+        atomic, so only one of them actually starts the dish.
+        """
+        if not self.player_id or self._closed or not deadline_iso:
+            return
+        task = self._advance_task
+        if (
+            deadline_iso == self._advance_deadline
+            and task
+            and not task.done()
+        ):
+            return
+        self._cancel_advance()
+        self._advance_deadline = deadline_iso
+        self._advance_task = asyncio.create_task(
+            self._auto_advance_loop(deadline_iso)
+        )
+
+    async def _auto_advance_loop(self, deadline_iso):
+        try:
+            deadline = datetime.fromisoformat(deadline_iso)
+            delay = (deadline - timezone.now()).total_seconds()
+            if delay > 0:
+                await asyncio.sleep(min(delay, 300))
+            if self._closed:
+                return
+            advanced = await self._call(services.auto_advance, self.room_code)
+            if advanced is not None:
+                await self._broadcast_state()
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - best effort
+            logger.warning(
+                'Master Chef auto-advance failed for %s', self.room_code,
+                exc_info=True,
+            )
 
     async def _arm_timer(self, deadline_iso=None):
         """Keep one deadline timer per socket.
@@ -389,6 +450,16 @@ class GameConsumer(AsyncWebsocketConsumer):
         await self.send_json({'type': 'state', 'state': state})
         if state.get('status') == 'IN_PROGRESS':
             await self._arm_timer(state.get('deadline_at'))
+        else:
+            self._cancel_timer()
+        if (
+            state.get('status') == 'FINISHED'
+            and state.get('auto_advance_at')
+            and state.get('auto_advance_ready')
+        ):
+            self._arm_auto_advance(state.get('auto_advance_at'))
+        else:
+            self._cancel_advance()
 
     async def send_error(self, message, code='error'):
         await self.send_json({

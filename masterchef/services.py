@@ -46,6 +46,8 @@ MAX_SELECTIONS = TRUE_COUNT
 LABELS = ('A', 'B')
 GENERATION_STALE_SECONDS = 120
 JUDGING_STALE_SECONDS = 120
+# Result screen is shown this long before the next dish starts by itself.
+AUTO_ADVANCE_SECONDS = 10
 
 
 # ---------------------------------------------------------------------------
@@ -523,6 +525,63 @@ def recover_stale_judging(room_code):
     return result is not None
 
 
+def _advance_round_locked(room: ChefRoom):
+    """Start the next prepared dish, or reset to the lobby after the last one."""
+    if room.round_number < room.total_rounds:
+        next_index = room.round_number
+        prepared = list(room.prepared_rounds or [])
+        if next_index < len(prepared):
+            next_round = prepared[next_index]
+        else:
+            next_round = fallback_rounds(1, room.cuisine)[0]
+        room.round_number += 1
+        room.expires_at = _new_expiry()
+        _start_round(room, next_round)
+        return room
+
+    room.status = 'WAITING'
+    room.dish_name = ''
+    room.dish_description = ''
+    room.dish_cuisine = ''
+    room.image_prompt = ''
+    room.true_ingredients = []
+    room.decoy_ingredients = []
+    room.options = []
+    room.prepared_rounds = []
+    room.match_scores = {}
+    room.round_number = 0
+    room.winner = None
+    room.result = {}
+    room.started_at = None
+    room.deadline_at = None
+    room.finished_at = None
+    room.expires_at = _new_expiry()
+    room.save()
+    for player in room.players.all():
+        player.reset_round()
+        player.save()
+    return room
+
+
+def auto_advance(room_code):
+    """Start the next dish automatically after a result screen.
+
+    Safe to call from any socket or retry loop: the status check inside the
+    transaction makes the FINISHED -> IN_PROGRESS transition happen once.
+    Returns the room when it advanced, ``None`` otherwise.
+    """
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room or room.status != 'FINISHED':
+            return None
+        if room.round_number >= room.total_rounds:
+            return None
+        players = list(room.players.all())
+        if len(players) < MAX_PLAYERS or not all(p.connected for p in players):
+            return None
+        return _advance_round_locked(room)
+
+
 def rematch(room_code, player_id):
     """Advance to the next prepared dish, or open a fresh match after the last one."""
     with transaction.atomic():
@@ -535,41 +594,7 @@ def rematch(room_code, player_id):
             raise ApiError('Yeni el için önce elin bitmesi gerekir.', 409, 'round_running')
         if room.players.count() < MAX_PLAYERS:
             raise ApiError('Rakip odada değil.', 409, 'not_enough_players')
-
-        if room.round_number < room.total_rounds:
-            next_index = room.round_number
-            prepared = list(room.prepared_rounds or [])
-            if next_index < len(prepared):
-                next_round = prepared[next_index]
-            else:
-                next_round = fallback_rounds(1, room.cuisine)[0]
-            room.round_number += 1
-            room.expires_at = _new_expiry()
-            _start_round(room, next_round)
-            return room
-
-        room.status = 'WAITING'
-        room.dish_name = ''
-        room.dish_description = ''
-        room.dish_cuisine = ''
-        room.image_prompt = ''
-        room.true_ingredients = []
-        room.decoy_ingredients = []
-        room.options = []
-        room.prepared_rounds = []
-        room.match_scores = {}
-        room.round_number = 0
-        room.winner = None
-        room.result = {}
-        room.started_at = None
-        room.deadline_at = None
-        room.finished_at = None
-        room.expires_at = _new_expiry()
-        room.save()
-        for player in room.players.all():
-            player.reset_round()
-            player.save()
-        return room
+        return _advance_round_locked(room)
 
 
 # ---------------------------------------------------------------------------
@@ -849,6 +874,18 @@ def state_for(room_code: str, token: str) -> dict | None:
     label_by_id = {str(p.pk): LABELS[i] for i, p in enumerate(players) if i < 2}
     show_options = room.status in ('IN_PROGRESS', 'JUDGING', 'FINISHED')
     show_result = room.status == 'FINISHED'
+    players_ready = len(players) == MAX_PLAYERS and all(p.connected for p in players)
+    total_rounds = max(1, int(room.total_rounds or 1))
+    round_number = int(room.round_number or 0)
+    auto_advance_at = None
+    if (
+        room.status == 'FINISHED'
+        and round_number < total_rounds
+        and room.finished_at
+    ):
+        auto_advance_at = room.finished_at + timedelta(
+            seconds=AUTO_ADVANCE_SECONDS
+        )
 
     state = {
         'type': 'state',
@@ -908,6 +945,9 @@ def state_for(room_code: str, token: str) -> dict | None:
             'missed_count': player.missed_count,
         },
         'result': room.result if show_result else None,
+        'auto_advance_at': auto_advance_at.isoformat() if auto_advance_at else None,
+        'auto_advance_seconds': AUTO_ADVANCE_SECONDS,
+        'auto_advance_ready': players_ready,
         'can_start': (
             str(player.pk) == str(room.host_id or '')
             and room.status == 'WAITING'

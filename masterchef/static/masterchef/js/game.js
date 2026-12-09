@@ -72,6 +72,7 @@
 
         result: $('chef-result'),
         resultBanner: $('result-banner'),
+        resultEyebrow: $('result-eyebrow'),
         resultTitle: $('result-title'),
         resultReason: $('result-reason'),
         resultName: { A: $('result-name-A'), B: $('result-name-B') },
@@ -371,6 +372,7 @@
         }
 
         var status = next.status;
+        var previousStatus = lastStatus;
         if (status === 'WAITING') {
             timeUp = false;
             autoSubmitted = false;
@@ -404,6 +406,9 @@
             show('missing');
         }
 
+        if (status === 'IN_PROGRESS' && previousStatus === 'FINISHED') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         lastStatus = status;
     }
 
@@ -690,6 +695,34 @@
         return span;
     }
 
+    function renderResultCountdown() {
+        if (!el.rematchNote || !state || state.status !== 'FINISHED') return;
+        if (state.result && state.result.match_over) return;
+        var you = state.you || {};
+        if (!state.auto_advance_at) {
+            el.rematchNote.textContent = you.is_host
+                ? 'Sonraki el için hazırsın; başlatabilirsin.'
+                : 'Yeni eli oda sahibi başlatabilir.';
+            return;
+        }
+        if (state.auto_advance_ready === false) {
+            el.rematchNote.textContent =
+                'Rakip yeniden bağlanınca yeni el otomatik başlayacak.';
+            return;
+        }
+        var remaining = Math.max(
+            0, Date.parse(state.auto_advance_at) - (Date.now() + serverOffset)
+        );
+        var seconds = Math.ceil(remaining / 1000);
+        if (seconds <= 0) {
+            el.rematchNote.textContent = 'Yeni el başlıyor…';
+            return;
+        }
+        el.rematchNote.textContent = you.is_host
+            ? 'Yeni el ' + seconds + ' sn içinde otomatik başlayacak · hemen başlatabilirsin.'
+            : 'Yeni el ' + seconds + ' sn içinde otomatik başlayacak.';
+    }
+
     function renderResult() {
         var result = state.result || {};
         var you = state.you || {};
@@ -705,6 +738,10 @@
             el.resultBanner.classList.add(
                 winner === 'TIE' ? 'is-tie' : (winner === you.label ? 'is-win' : 'is-lose')
             );
+        }
+
+        if (el.resultEyebrow) {
+            el.resultEyebrow.textContent = matchOver ? 'Maç bitti' : 'El bitti';
         }
 
         if (el.resultTitle) {
@@ -780,16 +817,13 @@
 
         if (el.rematchBtn) {
             el.rematchBtn.disabled = !state.can_rematch;
+            el.rematchBtn.textContent = matchOver ? 'YENİ MAÇ' : 'HEMEN BAŞLAT';
         }
         if (el.rematchNote) {
             if (matchOver) {
                 el.rematchNote.textContent = 'Maç bitti. Yeni maç için oda sahibi başlatabilir.';
-            } else if (state.can_rematch) {
-                el.rematchNote.textContent = 'Sonraki el için hazırsın; başlatabilirsin.';
-            } else if (you.is_host) {
-                el.rematchNote.textContent = 'Rakibin de odada olmalı.';
             } else {
-                el.rematchNote.textContent = 'Yeni eli oda sahibi başlatabilir.';
+                renderResultCountdown();
             }
         }
     }
@@ -1003,7 +1037,12 @@
     });
 
     clockTimer = setInterval(function () {
-        if (state && state.status === 'IN_PROGRESS') renderClock();
+        if (!state) return;
+        if (state.status === 'IN_PROGRESS') {
+            renderClock();
+        } else if (state.status === 'FINISHED') {
+            renderResultCountdown();
+        }
     }, 250);
 
     if (!roomExists) {

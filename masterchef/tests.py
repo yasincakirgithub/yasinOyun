@@ -144,6 +144,63 @@ class MasterChefRoomFlowTests(TestCase):
         self.assertEqual(room.round_number, 2)
         self.assertEqual(len(room.options), 12)
 
+    def _finish_round(self):
+        self._start()
+        services.submit_selections(self.room.room_code, self.host.pk)
+        services.submit_selections(self.room.room_code, self.guest.pk)
+        services.finish_round(self.room.room_code)
+
+    def test_auto_advance_starts_the_next_round(self):
+        self._finish_round()
+
+        state = services.state_for(self.room.room_code, self.host_token)
+        self.assertEqual(state['status'], 'FINISHED')
+        self.assertIsNotNone(state['auto_advance_at'])
+        self.assertTrue(state['auto_advance_ready'])
+
+        room = services.auto_advance(self.room.room_code)
+        self.assertIsNotNone(room)
+        self.assertEqual(room.status, 'IN_PROGRESS')
+        self.assertEqual(room.round_number, 2)
+        self.assertEqual(len(room.options), 12)
+
+    def test_auto_advance_is_idempotent(self):
+        self._finish_round()
+        services.auto_advance(self.room.room_code)
+
+        self.assertIsNone(services.auto_advance(self.room.room_code))
+
+    def test_auto_advance_waits_for_a_connected_opponent(self):
+        self._finish_round()
+        services.mark_connected(self.guest.pk, False)
+
+        state = services.state_for(self.room.room_code, self.host_token)
+        self.assertFalse(state['auto_advance_ready'])
+        self.assertIsNone(services.auto_advance(self.room.room_code))
+
+    def test_auto_advance_stops_on_the_last_round(self):
+        self._start()
+
+        # Rounds 1 and 2 roll over automatically.
+        for expected_round in (2, 3):
+            services.submit_selections(self.room.room_code, self.host.pk)
+            services.submit_selections(self.room.room_code, self.guest.pk)
+            services.finish_round(self.room.room_code)
+            room = services.auto_advance(self.room.room_code)
+            self.assertIsNotNone(room)
+            self.assertEqual(room.round_number, expected_round)
+
+        # The third round is final: it must stay on the result screen.
+        services.submit_selections(self.room.room_code, self.host.pk)
+        services.submit_selections(self.room.room_code, self.guest.pk)
+        services.finish_round(self.room.room_code)
+
+        state = services.state_for(self.room.room_code, self.host_token)
+        self.assertEqual(state['status'], 'FINISHED')
+        self.assertTrue(state['result']['match_over'])
+        self.assertIsNone(state['auto_advance_at'])
+        self.assertIsNone(services.auto_advance(self.room.room_code))
+
 
 class DurationSettingsTests(TestCase):
     @override_settings(NVIDIA_API_KEY='', MASTERCHEF_DEFAULT_DURATION=120)

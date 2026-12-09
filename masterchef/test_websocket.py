@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from unittest.mock import patch
 
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
@@ -97,6 +98,56 @@ class MasterChefTimerWebSocketTests(TransactionTestCase):
                 finished = await wait_for_state(guest, {"FINISHED"}, timeout=10)
                 self.assertIn(finished["result"]["winner"], ("A", "B", "TIE"))
                 self.assertTrue(finished["result"]["true_ingredients"])
+            finally:
+                await guest.disconnect()
+
+        asyncio.run(scenario())
+
+    @patch('masterchef.services.AUTO_ADVANCE_SECONDS', 1)
+    def test_next_round_starts_automatically_after_the_result(self):
+        room_code = self.room.room_code
+        host_pk = self.host.pk
+        guest_token = self.guest_token
+        room_pk = self.room.pk
+
+        async def scenario():
+            guest = WebsocketCommunicator(
+                application, f"/ws/masterchef/{room_code}/"
+            )
+            connected, _ = await guest.connect()
+            self.assertTrue(connected)
+            try:
+                self.assertEqual(
+                    (await guest.receive_json_from())["type"], "auth_required"
+                )
+                await guest.send_json_to(
+                    {"type": "authenticate", "session_token": guest_token}
+                )
+                await wait_for_state(guest, {"WAITING"})
+
+                await database_sync_to_async(services.start_game)(
+                    room_code, host_pk
+                )
+                await database_sync_to_async(services.apply_round)(
+                    room_code, fallback_round()
+                )
+                await database_sync_to_async(
+                    ChefRoom.objects.filter(pk=room_pk).update
+                )(deadline_at=timezone.now() + timedelta(seconds=1))
+                await get_channel_layer().group_send(
+                    f"masterchef_room_{room_code}", {"type": "state_changed"}
+                )
+
+                await wait_for_state(guest, {"IN_PROGRESS"})
+                finished = await wait_for_state(guest, {"FINISHED"}, timeout=10)
+                self.assertLess(
+                    finished["round_number"], finished["total_rounds"]
+                )
+
+                next_round = await wait_for_state(
+                    guest, {"IN_PROGRESS"}, timeout=8
+                )
+                self.assertEqual(next_round["round_number"], 2)
             finally:
                 await guest.disconnect()
 
