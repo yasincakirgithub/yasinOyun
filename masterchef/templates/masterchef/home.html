@@ -33,12 +33,28 @@
         <div class="home-content">
             <div class="game-card">
                 <h2>Oda Kur</h2>
-                <p>Yeni bir mutfak aç, süreyi seç ve oda kodunu rakibinle paylaş.</p>
+                <p>Yeni bir mutfak aç, ayarları seç ve oda kodunu rakibinle paylaş.</p>
                 <div class="round-field">
                     <label for="duration-select">Tur süresi</label>
                     <select id="duration-select">
                         {% for seconds in duration_choices %}
                             <option value="{{ seconds }}"{% if seconds == default_duration %} selected{% endif %}>{{ seconds }} saniye</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="round-field">
+                    <label for="total-rounds-select">El sayısı</label>
+                    <select id="total-rounds-select">
+                        {% for rounds in total_round_choices %}
+                            <option value="{{ rounds }}"{% if rounds == default_total_rounds %} selected{% endif %}>{{ rounds }} el</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="round-field">
+                    <label for="cuisine-select">Mutfak teması</label>
+                    <select id="cuisine-select">
+                        {% for choice in cuisine_choices %}
+                            <option value="{{ choice.id }}"{% if choice.id == default_cuisine %} selected{% endif %}>{{ choice.label }}</option>
                         {% endfor %}
                     </select>
                 </div>

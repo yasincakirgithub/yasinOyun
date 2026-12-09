@@ -12,13 +12,17 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
-from .ai import fallback_round, judge_round
+from .ai import fallback_rounds, judge_round
 from .models import (
+    CUISINE_CHOICES,
     DECOY_COUNT,
+    DEFAULT_CUISINE,
     DEFAULT_DURATION,
+    DEFAULT_TOTAL_ROUNDS,
     DURATION_CHOICES,
     MAX_PLAYERS,
     ROOM_TTL_HOURS,
+    TOTAL_ROUND_CHOICES,
     TRUE_COUNT,
     ChefPlayer,
     ChefRoom,
@@ -79,6 +83,36 @@ def _clean_duration(value) -> int:
     except (TypeError, ValueError):
         seconds = default_duration()
     return seconds if seconds in DURATION_CHOICES else default_duration()
+
+
+def default_total_rounds() -> int:
+    try:
+        rounds = int(
+            getattr(settings, 'MASTERCHEF_DEFAULT_ROUNDS', DEFAULT_TOTAL_ROUNDS)
+        )
+    except (TypeError, ValueError):
+        return DEFAULT_TOTAL_ROUNDS
+    return rounds if rounds in TOTAL_ROUND_CHOICES else DEFAULT_TOTAL_ROUNDS
+
+
+def _clean_total_rounds(value) -> int:
+    try:
+        rounds = int(value)
+    except (TypeError, ValueError):
+        rounds = default_total_rounds()
+    return rounds if rounds in TOTAL_ROUND_CHOICES else default_total_rounds()
+
+
+def default_cuisine() -> str:
+    value = str(
+        getattr(settings, 'MASTERCHEF_DEFAULT_CUISINE', DEFAULT_CUISINE) or ''
+    ).strip().lower()
+    return value if value in dict(CUISINE_CHOICES) else DEFAULT_CUISINE
+
+
+def _clean_cuisine(value) -> str:
+    value = str(value or '').strip().lower()
+    return value if value in dict(CUISINE_CHOICES) else default_cuisine()
 
 
 def _build_options(round_data: dict) -> list[dict]:
@@ -145,9 +179,13 @@ def _player_score(room: ChefRoom, player: ChefPlayer) -> dict:
 # Room creation / joining / auth
 # ---------------------------------------------------------------------------
 
-def create_room(display_name, duration=None):
+def create_room(display_name, duration=None, total_rounds=None, cuisine=None):
     display_name = clean_display_name(display_name)
     seconds = _clean_duration(duration)
+    rounds = _clean_total_rounds(
+        total_rounds if total_rounds is not None else default_total_rounds()
+    )
+    theme = _clean_cuisine(cuisine if cuisine is not None else default_cuisine())
 
     room = None
     for _ in range(12):
@@ -160,6 +198,8 @@ def create_room(display_name, duration=None):
                     room_code=code,
                     status='WAITING',
                     duration_seconds=seconds,
+                    total_rounds=rounds,
+                    cuisine=theme,
                     expires_at=_new_expiry(),
                 )
             break
@@ -272,18 +312,33 @@ def mark_connected(player_id, connected: bool):
 # Host controls
 # ---------------------------------------------------------------------------
 
-def set_duration(room_code, player_id, seconds):
+def set_settings(room_code, player_id, duration=None, total_rounds=None, cuisine=None):
+    """Update any lobby setting; only the host and only while waiting."""
     with transaction.atomic():
         room = _lock_room(room_code)
         if not room:
             raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
         if not room.host_id or str(room.host_id) != str(player_id):
-            raise ApiError('Süreyi yalnızca oda sahibi değiştirebilir.', 403, 'not_host')
+            raise ApiError('Ayarları yalnızca oda sahibi değiştirebilir.', 403, 'not_host')
         if room.status != 'WAITING':
-            raise ApiError('Süre yalnızca bekleme odasında değiştirilebilir.', 409, 'round_started')
-        room.duration_seconds = _clean_duration(seconds)
-        room.save(update_fields=['duration_seconds', 'updated_at'])
+            raise ApiError('Ayarlar yalnızca bekleme odasında değiştirilebilir.', 409, 'round_started')
+
+        changed = ['updated_at']
+        if duration is not None:
+            room.duration_seconds = _clean_duration(duration)
+            changed.append('duration_seconds')
+        if total_rounds is not None:
+            room.total_rounds = _clean_total_rounds(total_rounds)
+            changed.append('total_rounds')
+        if cuisine is not None:
+            room.cuisine = _clean_cuisine(cuisine)
+            changed.append('cuisine')
+        room.save(update_fields=changed)
         return room
+
+
+def set_duration(room_code, player_id, seconds):
+    return set_settings(room_code, player_id, duration=seconds)
 
 
 def start_game(room_code, player_id):
@@ -306,7 +361,9 @@ def start_game(room_code, player_id):
             raise ApiError('İki oyuncunun da bağlantısı açık olmalı.', 409, 'player_disconnected')
 
         room.status = 'GENERATING'
-        room.round_number = (room.round_number or 0) + 1
+        room.round_number = 1
+        room.prepared_rounds = []
+        room.match_scores = {}
         room.dish_name = ''
         room.dish_description = ''
         room.dish_cuisine = ''
@@ -328,25 +385,96 @@ def start_game(room_code, player_id):
         return room
 
 
-def apply_round(room_code, round_data: dict):
+def _apply_dish_fields(room: ChefRoom, round_data: dict):
+    room.dish_name = str(round_data.get('dish') or 'Gizemli Tabak')[:80]
+    room.dish_description = str(round_data.get('description') or '')[:400]
+    room.dish_cuisine = str(round_data.get('cuisine') or '')[:60]
+    room.image_prompt = str(round_data.get('image_prompt') or '')[:400]
+    room.true_ingredients = round_data.get('true_ingredients') or []
+    room.decoy_ingredients = round_data.get('decoy_ingredients') or []
+    room.options = _build_options(round_data)
+
+
+def _start_round(room: ChefRoom, round_data: dict):
+    """Apply one dish and start its timer without touching round numbering."""
+    now = _now()
+    _apply_dish_fields(room, round_data)
+    room.status = 'IN_PROGRESS'
+    room.started_at = now
+    room.deadline_at = now + timedelta(seconds=room.duration_seconds)
+    room.finished_at = None
+    room.winner = None
+    room.result = {}
+    room.save()
+    for player in room.players.all():
+        player.reset_round()
+        player.save()
+
+
+def _normalise_batch(rounds, count: int, cuisine: str) -> list[dict]:
+    clean, seen = [], set()
+    for item in rounds or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get('dish') or '').strip()
+        if not name:
+            continue
+        key = name.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        clean.append(item)
+        if len(clean) >= count:
+            break
+    if len(clean) < count:
+        clean.extend(
+            fallback_rounds(count - len(clean), cuisine, exclude=list(seen))
+        )
+    return clean[:count]
+
+
+def apply_match(room_code, rounds):
+    """Store the whole AI-generated menu and start the first round."""
     with transaction.atomic():
         room = _lock_room(room_code)
         if not room:
             raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
         if room.status != 'GENERATING':
             return room
-        now = _now()
-        room.dish_name = str(round_data.get('dish') or 'Gizemli Tabak')[:80]
-        room.dish_description = str(round_data.get('description') or '')[:400]
-        room.dish_cuisine = str(round_data.get('cuisine') or '')[:60]
-        room.image_prompt = str(round_data.get('image_prompt') or '')[:400]
-        room.true_ingredients = round_data.get('true_ingredients') or []
-        room.decoy_ingredients = round_data.get('decoy_ingredients') or []
-        room.options = _build_options(round_data)
-        room.status = 'IN_PROGRESS'
-        room.started_at = now
-        room.deadline_at = now + timedelta(seconds=room.duration_seconds)
-        room.save()
+        menu = _normalise_batch(rounds, room.total_rounds, room.cuisine)
+        room.prepared_rounds = menu
+        room.round_number = 1
+        room.match_scores = {'A': 0, 'B': 0}
+        _start_round(room, menu[0])
+        return room
+
+
+def apply_fallback_match(room_code):
+    """Start a room with curated fallback dishes (AI unavailable/timeout)."""
+    room = ChefRoom.objects.filter(
+        room_code=normalize_room_code(room_code)
+    ).first()
+    if not room:
+        return room
+    apply_match(
+        room.room_code,
+        fallback_rounds(room.total_rounds, room.cuisine),
+    )
+    return room
+
+
+def apply_round(room_code, round_data: dict):
+    """Compatibility helper: treat a single dish as a one-dish match."""
+    with transaction.atomic():
+        room = _lock_room(room_code)
+        if not room:
+            raise ApiError('Oda bulunamadı.', 404, 'room_not_found')
+        if room.status != 'GENERATING':
+            return room
+        room.prepared_rounds = [round_data]
+        room.round_number = 1
+        room.match_scores = {'A': 0, 'B': 0}
+        _start_round(room, round_data)
         return room
 
 
@@ -371,7 +499,10 @@ def recover_stale_generation(room_code):
         room.room_code,
         age,
     )
-    apply_round(room.room_code, fallback_round())
+    apply_match(
+        room.room_code,
+        fallback_rounds(room.total_rounds, room.cuisine),
+    )
     return True
 
 
@@ -393,6 +524,7 @@ def recover_stale_judging(room_code):
 
 
 def rematch(room_code, player_id):
+    """Advance to the next prepared dish, or open a fresh match after the last one."""
     with transaction.atomic():
         room = _lock_room(room_code)
         if not room:
@@ -404,6 +536,18 @@ def rematch(room_code, player_id):
         if room.players.count() < MAX_PLAYERS:
             raise ApiError('Rakip odada değil.', 409, 'not_enough_players')
 
+        if room.round_number < room.total_rounds:
+            next_index = room.round_number
+            prepared = list(room.prepared_rounds or [])
+            if next_index < len(prepared):
+                next_round = prepared[next_index]
+            else:
+                next_round = fallback_rounds(1, room.cuisine)[0]
+            room.round_number += 1
+            room.expires_at = _new_expiry()
+            _start_round(room, next_round)
+            return room
+
         room.status = 'WAITING'
         room.dish_name = ''
         room.dish_description = ''
@@ -412,6 +556,9 @@ def rematch(room_code, player_id):
         room.true_ingredients = []
         room.decoy_ingredients = []
         room.options = []
+        room.prepared_rounds = []
+        room.match_scores = {}
+        room.round_number = 0
         room.winner = None
         room.result = {}
         room.started_at = None
@@ -590,10 +737,27 @@ def finish_round(room_code, already_claimed=False):
         if judge_winner in LABELS + ('TIE',):
             winner = judge_winner
 
+    total_rounds = max(1, int(room.total_rounds or 1))
+    round_number = max(1, int(room.round_number or 1))
+    match_scores = {label: int((room.match_scores or {}).get(label, 0)) for label in LABELS}
+    if winner in LABELS:
+        match_scores[winner] += 1
+    match_over = round_number >= total_rounds
+    match_winner = 'TIE'
+    if match_over:
+        best = max(match_scores.values())
+        leaders = [label for label in LABELS if match_scores[label] == best]
+        match_winner = leaders[0] if len(leaders) == 1 else 'TIE'
+
     result = {
         'winner': winner,
         'reason': reason,
         'judged_by': judged_by,
+        'round_number': round_number,
+        'total_rounds': total_rounds,
+        'match_over': match_over,
+        'match_winner': match_winner,
+        'match_scores': match_scores,
         'scores': scores,
         'players': {
             label: {
@@ -628,6 +792,7 @@ def finish_round(room_code, already_claimed=False):
         room.status = 'FINISHED'
         room.winner = winner_player
         room.result = result
+        room.match_scores = match_scores
         room.finished_at = _now()
         room.save()
         for label, player in zip(LABELS, players):
@@ -691,6 +856,17 @@ def state_for(room_code: str, token: str) -> dict | None:
         'status': room.status,
         'duration_seconds': room.duration_seconds,
         'duration_choices': list(DURATION_CHOICES),
+        'total_rounds': room.total_rounds,
+        'total_round_choices': list(TOTAL_ROUND_CHOICES),
+        'cuisine': room.cuisine,
+        'cuisine_choices': [
+            {'id': key, 'label': label} for key, label in CUISINE_CHOICES
+        ],
+        'is_final_round': (room.round_number or 0) >= (room.total_rounds or 1),
+        'match_scores': {
+            label: int((room.match_scores or {}).get(label, 0))
+            for label in LABELS
+        },
         'max_selections': MAX_SELECTIONS,
         'round_number': room.round_number,
         'host_id': str(room.host_id) if room.host_id else '',

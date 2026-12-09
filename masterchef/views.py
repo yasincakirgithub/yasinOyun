@@ -12,7 +12,15 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from . import services
-from .models import ChefRoom, DECOY_COUNT, DURATION_CHOICES, MAX_PLAYERS, TRUE_COUNT
+from .models import (
+    CUISINE_CHOICES,
+    DECOY_COUNT,
+    DURATION_CHOICES,
+    MAX_PLAYERS,
+    TOTAL_ROUND_CHOICES,
+    TRUE_COUNT,
+    ChefRoom,
+)
 from .utils import (
     ApiError,
     allow_rate,
@@ -34,6 +42,12 @@ def home(request):
     return render(request, 'masterchef/home.html', {
         'duration_choices': list(DURATION_CHOICES),
         'default_duration': services.default_duration(),
+        'total_round_choices': list(TOTAL_ROUND_CHOICES),
+        'default_total_rounds': services.default_total_rounds(),
+        'cuisine_choices': [
+            {'id': key, 'label': label} for key, label in CUISINE_CHOICES
+        ],
+        'default_cuisine': services.default_cuisine(),
         'max_players': MAX_PLAYERS,
         'true_count': TRUE_COUNT,
         'decoy_count': DECOY_COUNT,
@@ -50,6 +64,12 @@ def game_room(request, room_code):
         'max_players': MAX_PLAYERS,
         'duration_choices': list(DURATION_CHOICES),
         'default_duration': services.default_duration(),
+        'total_round_choices': list(TOTAL_ROUND_CHOICES),
+        'default_total_rounds': services.default_total_rounds(),
+        'cuisine_choices': [
+            {'id': key, 'label': label} for key, label in CUISINE_CHOICES
+        ],
+        'default_cuisine': services.default_cuisine(),
     })
 
 
@@ -125,6 +145,39 @@ def api_join_room(request):
     except Exception as exc:
         if not isinstance(exc, ApiError):
             logger.exception('Master Chef join room failed')
+        return error_response(exc)
+
+
+@csrf_exempt
+@require_http_methods(['POST'])
+def api_set_settings(request, room_code):
+    try:
+        if not allow_rate(f'settings:{client_ip(request)}', 30, 60):
+            raise ApiError('Çok fazla ayar değiştirme isteği. Biraz bekle.', 429, 'rate_limited')
+        code = normalize_room_code(room_code)
+        if not valid_room_code(code):
+            raise ApiError('Geçersiz oda kodu.', 400, 'invalid_room_code')
+        data = parse_json_body(request)
+        token = bearer_token(request.headers) or (
+            request.headers.get('X-Player-Token') or ''
+        ).strip()
+        player = services.authenticate(code, token)
+        if not player:
+            raise ApiError('Oturum geçersiz; odaya yeniden katıl.', 401, 'invalid_session')
+        room = services.set_settings(
+            code,
+            player.pk,
+            data.get('duration', data.get('seconds')),
+            data.get('total_rounds'),
+            data.get('cuisine'),
+        )
+        _broadcast_state(room.room_code)
+        response = JsonResponse({'success': True})
+        response['Cache-Control'] = 'no-store'
+        return response
+    except Exception as exc:
+        if not isinstance(exc, ApiError):
+            logger.exception('Master Chef set settings failed')
         return error_response(exc)
 
 

@@ -10,6 +10,17 @@ TRUE_COUNT = 6
 DECOY_COUNT = 6
 DURATION_CHOICES = (60, 90, 120)
 DEFAULT_DURATION = 90
+TOTAL_ROUND_CHOICES = (1, 2, 3, 4, 5)
+DEFAULT_TOTAL_ROUNDS = 3
+CUISINE_CHOICES = (
+    ('world', 'Dünya Sofrası'),
+    ('turkish', 'Türk Mutfağı'),
+    ('mediterranean', 'Akdeniz Mutfağı'),
+    ('asian', 'Asya Mutfağı'),
+    ('european', 'Avrupa Mutfağı'),
+    ('american', 'Amerika Mutfağı'),
+)
+DEFAULT_CUISINE = 'world'
 ROOM_TTL_HOURS = 12
 
 
@@ -40,7 +51,16 @@ class ChefRoom(models.Model):
         max_length=20, choices=STATUS_CHOICES, default='WAITING'
     )
     duration_seconds = models.PositiveSmallIntegerField(default=DEFAULT_DURATION)
+    total_rounds = models.PositiveSmallIntegerField(default=DEFAULT_TOTAL_ROUNDS)
+    cuisine = models.CharField(
+        max_length=20, choices=CUISINE_CHOICES, default=DEFAULT_CUISINE
+    )
     round_number = models.PositiveIntegerField(default=0)
+
+    # All dishes for the match, generated in one AI request. ``round_number``
+    # indexes the current entry (1-based), so the next dish is at that index.
+    prepared_rounds = models.JSONField(default=default_list, blank=True)
+    match_scores = models.JSONField(default=dict, blank=True)
 
     dish_name = models.CharField(max_length=80, blank=True, default='')
     dish_description = models.CharField(max_length=400, blank=True, default='')

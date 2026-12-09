@@ -347,6 +347,13 @@ MASTERCHEF_JUDGE_MODEL = os.environ.get(
 MASTERCHEF_DEFAULT_DURATION = int(
     os.environ.get('MASTERCHEF_DEFAULT_DURATION', '90')
 )
+# Number of dishes per match and the default menu theme.
+MASTERCHEF_DEFAULT_ROUNDS = int(
+    os.environ.get('MASTERCHEF_DEFAULT_ROUNDS', '3')
+)
+MASTERCHEF_DEFAULT_CUISINE = os.environ.get(
+    'MASTERCHEF_DEFAULT_CUISINE', 'world'
+).strip().lower()
 # Optional client-side dish illustration. ``{prompt}`` and ``{seed}`` are
 # substituted; leave empty to always use the local SVG fallback.
 MASTERCHEF_IMAGE_URL_TEMPLATE = os.environ.get(

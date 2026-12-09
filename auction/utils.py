@@ -3,6 +3,7 @@
 import re
 import secrets
 import hashlib
+from typing import Optional
 from django.utils.crypto import get_random_string
 
 
@@ -75,7 +76,7 @@ def parse_json_body(request) -> dict:
         return {}
 
 
-def bearer_token(headers: dict) -> str | None:
+def bearer_token(headers: dict) -> Optional[str]:
     """Extract Bearer token from Authorization header."""
     auth = headers.get('Authorization') or headers.get('HTTP_AUTHORIZATION')
     if auth and auth.startswith('Bearer '):

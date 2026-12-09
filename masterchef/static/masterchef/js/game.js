@@ -50,6 +50,8 @@
         slotMeta: [$('slot-meta-0'), $('slot-meta-1')],
         slotCards: document.querySelectorAll('.chef-slot'),
         duration: $('duration-select'),
+        totalRounds: $('total-rounds-select'),
+        cuisine: $('cuisine-select'),
         startBtn: $('start-btn'),
 
         round: $('chef-round'),
@@ -446,6 +448,14 @@
             el.duration.value = String(state.duration_seconds);
             el.duration.disabled = !you.is_host;
         }
+        if (el.totalRounds) {
+            el.totalRounds.value = String(state.total_rounds || 3);
+            el.totalRounds.disabled = !you.is_host;
+        }
+        if (el.cuisine) {
+            el.cuisine.value = state.cuisine || 'world';
+            el.cuisine.disabled = !you.is_host;
+        }
 
         var needPlayers = players.length < 2;
         var offline = players.some(function (player) { return !player.connected; });
@@ -513,7 +523,9 @@
         }
 
         if (el.roundLabel) {
-            el.roundLabel.textContent = (state.round_number || 1) + '. el';
+            var total = state.total_rounds || 1;
+            var current = state.round_number || 1;
+            el.roundLabel.textContent = current + '. el / ' + total + ' el';
         }
 
         var signature = optionSignature();
@@ -682,6 +694,11 @@
         var result = state.result || {};
         var you = state.you || {};
         var winner = result.winner || 'TIE';
+        var matchOver = result.match_over || false;
+        var roundNumber = result.round_number || 1;
+        var totalRounds = result.total_rounds || 1;
+        var matchWinner = result.match_winner || 'TIE';
+        var matchScores = result.match_scores || { A: 0, B: 0 };
 
         if (el.resultBanner) {
             el.resultBanner.classList.remove('is-win', 'is-lose', 'is-tie');
@@ -691,15 +708,28 @@
         }
 
         if (el.resultTitle) {
-            el.resultTitle.textContent = winner === 'TIE'
-                ? 'Berabere!'
-                : (winner === you.label ? 'Kazandın!' : 'Bu el rakibin oldu');
+            if (matchOver) {
+                if (matchWinner === 'TIE') {
+                    el.resultTitle.textContent = 'Maç berabere bitti!';
+                } else {
+                    el.resultTitle.textContent = matchWinner === you.label
+                        ? 'Maç kazandın!'
+                        : 'Maç rakibin olundu';
+                }
+            } else {
+                el.resultTitle.textContent = winner === 'TIE'
+                    ? 'Bu el berabere!'
+                    : (winner === you.label ? 'Bu el kazandın!' : 'Bu el rakibin oldu');
+            }
         }
 
         if (el.resultReason) {
             var reason = result.reason || '';
             if (result.judged_by === 'nvidia') {
                 reason += (reason ? ' ' : '') + '(AI hakem)';
+            }
+            if (matchOver) {
+                reason += ' — Skor: ' + matchScores.A + ' – ' + matchScores.B;
             }
             el.resultReason.textContent = reason;
         }
@@ -752,8 +782,10 @@
             el.rematchBtn.disabled = !state.can_rematch;
         }
         if (el.rematchNote) {
-            if (state.can_rematch) {
-                el.rematchNote.textContent = 'Yeni el için hazırsın; başlatabilirsin.';
+            if (matchOver) {
+                el.rematchNote.textContent = 'Maç bitti. Yeni maç için oda sahibi başlatabilir.';
+            } else if (state.can_rematch) {
+                el.rematchNote.textContent = 'Sonraki el için hazırsın; başlatabilirsin.';
             } else if (you.is_host) {
                 el.rematchNote.textContent = 'Rakibin de odada olmalı.';
             } else {
@@ -838,8 +870,28 @@
         el.duration.addEventListener('change', function () {
             var seconds = parseInt(el.duration.value, 10);
             el.duration.disabled = true;
-            if (!send({ type: 'set_duration', seconds: seconds })) {
+            if (!send({ type: 'set_settings', duration: seconds })) {
                 el.duration.disabled = false;
+            }
+        });
+    }
+
+    if (el.totalRounds) {
+        el.totalRounds.addEventListener('change', function () {
+            var rounds = parseInt(el.totalRounds.value, 10);
+            el.totalRounds.disabled = true;
+            if (!send({ type: 'set_settings', total_rounds: rounds })) {
+                el.totalRounds.disabled = false;
+            }
+        });
+    }
+
+    if (el.cuisine) {
+        el.cuisine.addEventListener('change', function () {
+            var cuisine = el.cuisine.value;
+            el.cuisine.disabled = true;
+            if (!send({ type: 'set_settings', cuisine: cuisine })) {
+                el.cuisine.disabled = false;
             }
         });
     }

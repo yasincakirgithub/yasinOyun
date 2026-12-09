@@ -139,10 +139,10 @@ class MasterChefRoomFlowTests(TestCase):
         services.finish_round(self.room.room_code)
 
         room = services.rematch(self.room.room_code, self.host.pk)
-        self.assertEqual(room.status, 'WAITING')
-        self.assertEqual(room.round_number, 1)
-        self.assertEqual(room.result, {})
-        self.assertEqual(len(room.options), 0)
+        # Default total_rounds is 3, so after round 1, rematch advances to round 2.
+        self.assertEqual(room.status, 'IN_PROGRESS')
+        self.assertEqual(room.round_number, 2)
+        self.assertEqual(len(room.options), 12)
 
 
 class DurationSettingsTests(TestCase):

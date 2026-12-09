@@ -13,7 +13,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from . import services
-from .ai import fallback_round, generate_round
+from .ai import generate_rounds
 from .utils import ApiError, allow_rate, origin_is_allowed, valid_room_code
 
 logger = logging.getLogger(__name__)
@@ -91,6 +91,7 @@ class GameConsumer(AsyncWebsocketConsumer):
             'get_state': self.handle_get_state,
             'ping': self.handle_ping,
             'start_game': self.handle_start_game,
+            'set_settings': self.handle_set_settings,
             'set_duration': self.handle_set_duration,
             'toggle_selection': self.handle_toggle_selection,
             'submit': self.handle_submit,
@@ -165,13 +166,18 @@ class GameConsumer(AsyncWebsocketConsumer):
         if not await self._allow_rate('start', 10):
             await self.send_error('Çok fazla başlatma isteği. Biraz bekle.', 'rate_limited')
             return
-        await self._call(services.start_game, self.room_code, self.player_id)
+        room = await self._call(services.start_game, self.room_code, self.player_id)
         await self._broadcast_state()
 
+        count = max(1, int(room.total_rounds or 1))
+        timeout = max(45, int(getattr(settings, 'NVIDIA_TIMEOUT', 45)) + 15 * count)
         try:
-            round_data = await asyncio.wait_for(
-                database_sync_to_async(generate_round, thread_sensitive=False)(),
-                timeout=max(15, int(getattr(settings, 'NVIDIA_TIMEOUT', 45)) + 10),
+            rounds = await asyncio.wait_for(
+                database_sync_to_async(generate_rounds, thread_sensitive=False)(
+                    count=count,
+                    cuisine=room.cuisine,
+                ),
+                timeout=timeout,
             )
         except asyncio.CancelledError:
             # The host disconnected mid-request; keep the room playable.
@@ -183,15 +189,18 @@ class GameConsumer(AsyncWebsocketConsumer):
                 self.room_code,
                 type(exc).__name__,
             )
-            round_data = fallback_round()
+            rounds = None
 
-        await self._call(services.apply_round, self.room_code, round_data)
+        if rounds:
+            await self._call(services.apply_match, self.room_code, rounds)
+        else:
+            await self._call(services.apply_fallback_match, self.room_code)
         await self._broadcast_state()
 
     async def _generation_fallback(self):
         try:
-            await database_sync_to_async(services.apply_round)(
-                self.room_code, fallback_round()
+            await database_sync_to_async(services.apply_fallback_match)(
+                self.room_code
             )
             await self._broadcast_state()
         except Exception:  # pragma: no cover - best effort
@@ -201,16 +210,23 @@ class GameConsumer(AsyncWebsocketConsumer):
                 exc_info=True,
             )
 
-    async def handle_set_duration(self, data):
+    async def handle_set_settings(self, data):
         if not await self._ensure_auth():
             return
         await self._call(
-            services.set_duration,
+            services.set_settings,
             self.room_code,
             self.player_id,
-            data.get('seconds'),
+            data.get('duration', data.get('seconds')),
+            data.get('total_rounds'),
+            data.get('cuisine'),
         )
         await self._broadcast_state()
+
+    async def handle_set_duration(self, data):
+        await self.handle_set_settings({
+            'duration': data.get('seconds', data.get('duration')),
+        })
 
     async def handle_rematch(self, data):
         if not await self._ensure_auth():

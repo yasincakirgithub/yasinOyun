@@ -88,7 +88,7 @@ class GenerateRoundTests(SimpleTestCase):
 
     @patch("masterchef.ai._chat_json")
     def test_previous_dish_is_not_repeated(self, chat_json):
-        cache.set(ai._LAST_DISH_CACHE_KEY, "Test Köftesi")
+        cache.set(ai._RECENT_CACHE_KEY, ["Test Köftesi"])
         chat_json.side_effect = [
             valid_round_payload("Test Köftesi"),
             valid_round_payload("Test Mantısı"),

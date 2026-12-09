@@ -4,6 +4,8 @@
     var nameInput = document.getElementById('player-name');
     var roomInput = document.getElementById('room-code-input');
     var durationSelect = document.getElementById('duration-select');
+    var totalRoundsSelect = document.getElementById('total-rounds-select');
+    var cuisineSelect = document.getElementById('cuisine-select');
     var createBtn = document.getElementById('create-btn');
     var joinBtn = document.getElementById('join-btn');
     var errorBox = document.getElementById('home-error');
@@ -86,11 +88,15 @@
         var name = displayName();
         if (!name) return;
         var duration = durationSelect ? parseInt(durationSelect.value, 10) : 90;
+        var totalRounds = totalRoundsSelect ? parseInt(totalRoundsSelect.value, 10) : 3;
+        var cuisine = cuisineSelect ? cuisineSelect.value : 'world';
         setBusy(createBtn, true, 'MUTFAK AÇILIYOR...');
         try {
             var room = await post('/masterchef/api/rooms/', {
                 name: name,
                 duration: duration,
+                total_rounds: totalRounds,
+                cuisine: cuisine,
             });
             remember(room.room_code, room.session_token, name);
             goToRoom(room.room_code);

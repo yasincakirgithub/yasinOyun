@@ -85,6 +85,22 @@
                         {% endfor %}
                     </select>
                 </div>
+                <div class="round-field">
+                    <label for="total-rounds-select">El sayısı</label>
+                    <select id="total-rounds-select">
+                        {% for rounds in total_round_choices %}
+                            <option value="{{ rounds }}"{% if rounds == default_total_rounds %} selected{% endif %}>{{ rounds }} el</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="round-field">
+                    <label for="cuisine-select">Mutfak teması</label>
+                    <select id="cuisine-select">
+                        {% for choice in cuisine_choices %}
+                            <option value="{{ choice.id }}"{% if choice.id == default_cuisine %} selected{% endif %}>{{ choice.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
                 <button id="start-btn" class="game-btn" type="button" disabled>
                     OYUNU BAŞLAT
                 </button>

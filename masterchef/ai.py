@@ -18,6 +18,7 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 
+from .models import CUISINE_CHOICES, DEFAULT_CUISINE, TOTAL_ROUND_CHOICES
 from .scoring import normalize_name
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,10 @@ _DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 _MAX_RESPONSE_BYTES = 1_048_576
 _MAX_NAME_LENGTH = 60
 _MAX_RETRIES = 2
+_MAX_BATCH = max(TOTAL_ROUND_CHOICES)
+_RECENT_CACHE_KEY = "masterchef:recent_dishes"
+_RECENT_LIMIT = 48
+_CUISINE_LABELS = dict(CUISINE_CHOICES)
 
 
 class AIError(RuntimeError):
@@ -162,27 +167,67 @@ def _chat_json(
 
 
 _SYSTEM_PROMPT = (
-    "You are a careful menu designer for a Turkish cooking game. Always reply "
-    "with a single valid JSON object only, never prose and never markdown fences."
+    "You are a meticulous world-menu designer for a cooking game. You always "
+    "reply with a single valid JSON object only, never prose and never markdown "
+    "fences."
 )
 
-_USER_PROMPT = f"""\
-Invent ONE realistic, recognizable Turkish or Turkish home-cooking dish.
+
+def _user_prompt(count: int, cuisine: str, recent: list[str]) -> str:
+    label = _CUISINE_LABELS.get(cuisine, "Dünya Sofrası")
+    recent_line = (
+        ", ".join(recent[-24:])
+        if recent
+        else "(henüz yok — ilk menü)"
+    )
+    is_world = cuisine == DEFAULT_CUISINE
+    theme_rule = (
+        "Every dish must come from a DIFFERENT country or culinary region "
+        "around the world. Do not return two dishes from the same country."
+        if is_world
+        else f"Every dish must belong to {label}; still vary countries/regions "
+        "inside that theme when possible."
+    )
+    return f"""\
+Design a menu of exactly {count} clearly different dishes for a cooking game.
+Menu theme: {label}.
 
 Return exactly this JSON shape:
-{{"dish": "...", "description": "...", "cuisine": "...", "image_prompt": "...",
-  "true_ingredients": [{{"name": "...", "aliases": ["..."]}}],
-  "decoy_ingredients": ["..."]}}
+{{"rounds": [
+  {{"dish": "...", "description": "...", "cuisine": "...", "image_prompt": "...",
+    "true_ingredients": [{{"name": "...", "aliases": ["..."]}}],
+    "decoy_ingredients": ["..."]}}
+]}}
 
-Rules:
-- "dish": Turkish dish name in title case.
+Diversity rules (very important):
+- {theme_rule}
+- Each round must use a different main ingredient and a different cooking method.
+- Rotate course types across the menu: soup, salad/meze, street food, main course,
+  seafood, vegetarian dish, pastry/dumpling, breakfast, dessert.
+- NEVER reuse or lightly rename any of these recently served dishes:
+  {recent_line}
+- Avoid the obvious defaults (Mercimek Çorbası, Menemen, Karnıyarık, Mantı,
+  İskender Kebap) unless the theme is specifically Turkish and you have no
+  better alternative. Prefer less repetitive, globally recognisable dishes.
+- The dishes must feel like a world table, not one country's menu.
+
+Field rules:
+- "dish": the dish's common native name in title case.
 - "description": 1-2 short sentences in Turkish describing the dish.
-- "cuisine": short Turkish cuisine label, e.g. "Türk Mutfağı".
-- "image_prompt": English photorealistic food photography, no text or watermark; name the dish.
-- "true_ingredients": exactly {TRUE_COUNT} ingredients genuinely used in the dish. Turkish names in title case; each has "name" plus an optional "aliases" array of Turkish/English synonyms.
-- "decoy_ingredients": exactly {DECOY_COUNT} plausible Turkish ingredients NOT in the dish. They must look tempting or easily confusable but must not be synonyms of any true ingredient.
-- Keep every name short (max {_MAX_NAME_LENGTH} chars), unique, and avoid duplicates.
-- Output only the JSON object.
+- "cuisine": country/region label in Turkish, e.g. "İtalyan Mutfağı",
+  "Japon Mutfağı", "Meksika Mutfağı".
+- "image_prompt": English photorealistic food photography, no text or watermark;
+  name the dish and its country.
+- "true_ingredients": exactly {TRUE_COUNT} ingredients genuinely used in the dish.
+  Turkish names in title case; each has "name" plus an optional "aliases" array
+  of Turkish/English synonyms.
+- "decoy_ingredients": exactly {DECOY_COUNT} plausible ingredients NOT in the
+  dish. They must look tempting or easily confusable but must not be synonyms
+  of any true ingredient.
+- Keep every name short (max {_MAX_NAME_LENGTH} chars), unique, and avoid
+  duplicates inside a round.
+- The "rounds" array must contain exactly {count} entries, all with different
+  dish names. Output only the JSON object.
 """
 
 
@@ -264,7 +309,39 @@ def _validate_round(payload: dict) -> dict:
     }
 
 
-def _fallback_dish(dish, description, image_prompt, truth, decoys) -> dict:
+def _validate_rounds(payload: dict, expected_count: int) -> list[dict]:
+    """Validate a batch menu and reject duplicate dish names."""
+    raw = payload.get("rounds")
+    if raw is None and expected_count == 1 and "dish" in payload:
+        # Tolerate a single-round object from the model.
+        raw = [payload]
+    if not isinstance(raw, list) or len(raw) != expected_count:
+        raise AIError(f"expected_{expected_count}_rounds")
+
+    rounds, seen = [], set()
+    for item in raw:
+        if not isinstance(item, dict):
+            raise AIError("round_not_object")
+        round_data = _validate_round(item)
+        key = normalize_name(round_data["dish"])
+        if not key:
+            raise AIError("empty_dish_key")
+        if key in seen:
+            raise AIError("duplicate_dish")
+        seen.add(key)
+        rounds.append(round_data)
+    return rounds
+
+
+def _fallback_dish(
+    dish,
+    description,
+    image_prompt,
+    truth,
+    decoys,
+    cuisine="Türk Mutfağı",
+    themes=("world",),
+) -> dict:
     ingredients = []
     for spec in truth.split(","):
         parts = [part.strip() for part in spec.split("|") if part.strip()]
@@ -272,10 +349,11 @@ def _fallback_dish(dish, description, image_prompt, truth, decoys) -> dict:
     return {
         "dish": dish,
         "description": description,
-        "cuisine": "Türk Mutfağı",
+        "cuisine": cuisine,
         "image_prompt": image_prompt,
         "true_ingredients": ingredients,
         "decoy_ingredients": [name.strip() for name in decoys.split(",")],
+        "_themes": tuple(themes),
     }
 
 
@@ -289,6 +367,7 @@ _FALLBACK_DISHES = [
         "Patlıcan|patlican|aubergine,Kıyma|kiyma|minced meat,Soğan|sogan|onion,"
         "Domates|tomato,Biber|sivri biber,Sarımsak|sarimsak|garlic",
         "Kabak,Havuç,Pirinç,Kaşar Peyniri,Bezelye,Nohut",
+        themes=("world", "turkish"),
     ),
     _fallback_dish(
         "Menemen",
@@ -299,6 +378,7 @@ _FALLBACK_DISHES = [
         "Yumurta|egg,Domates|tomato,Biber|sivri biber,Soğan|sogan|onion,"
         "Tereyağı|tereyagi|butter,Pul Biber|chili flakes",
         "Sucuk,Kaşar Peyniri,Mantar,Patates,Bezelye,Ispanak",
+        themes=("world", "turkish"),
     ),
     _fallback_dish(
         "Mercimek Çorbası",
@@ -309,6 +389,7 @@ _FALLBACK_DISHES = [
         "Kırmızı Mercimek|red lentil,Soğan|sogan|onion,Havuç|carrot,Patates|potato,"
         "Tereyağı|tereyagi|butter,Un|flour",
         "Nohut,Pirinç,Domates,Kereviz,Yoğurt,Limon",
+        themes=("world", "turkish"),
     ),
     _fallback_dish(
         "Mantı",
@@ -319,6 +400,7 @@ _FALLBACK_DISHES = [
         "Un|flour,Kıyma|kiyma|minced meat,Soğan|sogan|onion,Yoğurt|yogurt,"
         "Tereyağı|tereyagi|butter,Pul Biber|chili flakes",
         "Patates,Pirinç,Kaşar Peyniri,Domates,Bezelye,Havuç",
+        themes=("world", "turkish"),
     ),
     _fallback_dish(
         "Kuru Fasulye",
@@ -330,6 +412,7 @@ _FALLBACK_DISHES = [
         "Soğan|sogan|onion,Tereyağı|tereyagi|butter,Pul Biber|chili flakes,"
         "Sarımsak|sarimsak|garlic",
         "Nohut,Pirinç,Patlıcan,Havuç,Bezelye,Kaşar Peyniri",
+        themes=("world", "turkish"),
     ),
     _fallback_dish(
         "Sütlaç",
@@ -339,12 +422,351 @@ _FALLBACK_DISHES = [
         "golden baked top dusted with cinnamon, no text, no watermark.",
         "Pirinç|rice,Süt|milk,Şeker|sugar,Su|water,Vanilya|vanilla,Tarçın|cinnamon",
         "Un,Yumurta,Kakao,Limon,Bal,Ceviz",
+        themes=("world", "turkish"),
+    ),
+    _fallback_dish(
+        "İskender Kebap",
+        "Döner eti, pide ekmeği ve domates sosu üzerine yoğurt ve tereyağıyla "
+        "servis edilen Bursa usulü kebap.",
+        "Photorealistic Turkish iskender kebab on a plate with sliced doner meat, "
+        "pide bread, tomato sauce and yogurt, no text, no watermark.",
+        "Döner Eti|doner, Pide Ekmeği|pide, Domates Sosu|tomato sauce,"
+        "Yoğurt|yogurt,Tereyağı|butter,Pul Biber|chili flakes",
+        "Tavuk Göğsü,Pirinç,Mantar,Bezelye,Kaşar Peyniri,Limon",
+        themes=("world", "turkish"),
+    ),
+    _fallback_dish(
+        "Baklava",
+        "İnce yufka katmanları arasında ceviz ve şerbetle hazırlanan, fırında "
+        "kızartılan klasik Türk tatlısı.",
+        "Photorealistic close-up of golden Turkish baklava with pistachio and "
+        "walnut layers, syrup glistening, no text, no watermark.",
+        "Yufka|filo pastry,Ceviz|walnut,Şeker|sugar,Tereyağı|butter,"
+        "Su|water,Limon|lemon",
+        "Süt,Yumurta,Pirinç,Kakao,Tarçın,Un",
+        themes=("world", "turkish"),
+    ),
+    _fallback_dish(
+        "Spaghetti Carbonara",
+        "Yumurta, pecorino peyniri ve guanciale ile hazırlanan Roma usulü makarna. "
+        "Karabiberle tamamlanır.",
+        "Photorealistic spaghetti carbonara with egg yolk, pecorino and crispy "
+        "guanciale, black pepper, Italian trattoria, no text, no watermark.",
+        "Spaghetti|pasta,Yumurta|egg,Pecorino|cheese,Guanciale|bacon,"
+        "Karabiber|black pepper,Tuz|salt",
+        "Domates,Mantar,Soğan,Sarımsak,Bezelye,Fesleğen",
+        cuisine="İtalyan Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Margherita Pizza",
+        "Domates sosu, mozzarella ve fesleğenle hazırlanan ince hamurlu Napoli "
+        "usulü pizza.",
+        "Photorealistic Neapolitan margherita pizza with tomato sauce, mozzarella "
+        "and fresh basil, wood-fired crust, no text, no watermark.",
+        "Pizza Hamuru|pizza dough,Domates Sosu|tomato sauce,Mozzarella|cheese,"
+        "Fesleğen|basil,Zeytinyağı|olive oil,Tuz|salt",
+        "Mantar,Sucuk,Ananas,Soğan,Mısır,Kaşar Peyniri",
+        cuisine="İtalyan Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Tiramisu",
+        "Mascarpone, kahve ve kakao ile katmanlanan İtalyan tatlısı. Soğuk servis "
+        "edilir.",
+        "Photorealistic Italian tiramisu slice dusted with cocoa, layers of "
+        "mascarpone and coffee-soaked ladyfingers, no text, no watermark.",
+        "Mascarpone|cheese,Kahve|coffee,Kakao|cocoa,Şeker|sugar,Yumurta|egg,"
+        "Kedi Dili Bisküvi|ladyfinger",
+        "Çilek,Muz,Tarçın,Bal,Limon,Süt",
+        cuisine="İtalyan Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Ratatouille",
+        "Patlıcan, kabak, biber ve domatesin zeytinyağında yavaş piştiği Fransız "
+        "sebze yemeği.",
+        "Photorealistic French ratatouille with layered eggplant, zucchini, "
+        "tomato and peppers in a rustic baking dish, no text, no watermark.",
+        "Patlıcan|eggplant,Kabak|zucchini,Domates|tomato,Biber|pepper,"
+        "Soğan|onion,Zeytinyağı|olive oil",
+        "Kıyma,Pirinç,Mantar,Bezelye,Kaşar Peyniri,Yoğurt",
+        cuisine="Fransız Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "French Onion Soup",
+        "Karamelize soğan, et suyu ve kaşar peynirli krutonla fırınlanan Fransız "
+        "çorbası.",
+        "Photorealistic French onion soup in a ceramic bowl with toasted bread "
+        "and melted cheese, no text, no watermark.",
+        "Soğan|onion,Et Suyu|beef broth,Tereyağı|butter,Ekmek|bread,"
+        "Kaşar Peyniri|cheese,Karabiber|black pepper",
+        "Domates,Havuç,Kabak,Pirinç,Mantar,Limon",
+        cuisine="Fransız Mutfağı",
+        themes=("world", "european"),
+    ),
+    _fallback_dish(
+        "Crème Brûlée",
+        "Vanilyalı muhallebinin üzerine karamelize şeker kabuğu yapılan Fransız "
+        "tatlısı.",
+        "Photorealistic French creme brulee in a ramekin with a cracked caramel "
+        "top, vanilla bean, no text, no watermark.",
+        "Krema|cream,Yumurta Sarısı|egg yolk,Şeker|sugar,Vanilya|vanilla,"
+        "Su|water,Tuz|salt",
+        "Un,Kakao,Tarçın,Limon,Muz,Çilek",
+        cuisine="Fransız Mutfağı",
+        themes=("world", "european"),
+    ),
+    _fallback_dish(
+        "Moussaka",
+        "Patlıcan, kıyma ve beşamel sosla katmanlanıp fırınlanan Yunan usulü "
+        "güveç.",
+        "Photorealistic Greek moussaka slice with eggplant, minced meat and "
+        "creamy bechamel topping, no text, no watermark.",
+        "Patlıcan|eggplant,Kıyma|minced meat,Beşamel Sos|bechamel,Soğan|onion,"
+        "Domates|tomato,Tarçın|cinnamon",
+        "Kabak,Pirinç,Nohut,Mantar,Bezelye,Limon",
+        cuisine="Yunan Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Greek Salad",
+        "Domates, salatalık, zeytin ve beyaz peynirin zeytinyağıyla buluştuğu "
+        "ferah Yunan salatası.",
+        "Photorealistic Greek salad with tomatoes, cucumber, olives, red onion "
+        "and feta cheese, olive oil, no text, no watermark.",
+        "Domates|tomato,Salatalık|cucumber,Zeytin|olive,Beyaz Peynir|feta,"
+        "Kırmızı Soğan|red onion,Zeytinyağı|olive oil",
+        "Patates,Mantar,Bezelye,Pirinç,Tavuk,Limon",
+        cuisine="Yunan Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Paella",
+        "Safranlı pirinç, deniz ürünleri ve sebzelerle geniş tavada pişen "
+        "İspanyol pilavı.",
+        "Photorealistic Spanish seafood paella in a wide pan with saffron rice, "
+        "shrimp and mussels, no text, no watermark.",
+        "Pirinç|rice,Safran|saffron,Karides|shrimp,Midye|mussel,"
+        "Biber|pepper,Bezelye|pea",
+        "Kıyma,Patates,Mantar,Kaşar Peyniri,Yoğurt,Limon",
+        cuisine="İspanyol Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Gazpacho",
+        "Domates, salatalık ve biberle soğuk servis edilen İspanyol çorbası.",
+        "Photorealistic Spanish gazpacho in a glass bowl with diced vegetables "
+        "and olive oil, no text, no watermark.",
+        "Domates|tomato,Salatalık|cucumber,Biber|pepper,Soğan|onion,"
+        "Sarımsak|garlic,Zeytinyağı|olive oil",
+        "Ekmek,Pirinç,Patates,Mantar,Yoğurt,Limon",
+        cuisine="İspanyol Mutfağı",
+        themes=("world", "european", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Sushi",
+        "Sushi pirinci, deniz ürünleri ve nori yosunuyla hazırlanan Japon "
+        "lezzeti.",
+        "Photorealistic Japanese sushi platter with nigiri, maki rolls, wasabi "
+        "and soy sauce, no text, no watermark.",
+        "Sushi Pirinci|rice,Nori|seaweed,Somon|salmon,Ton Balığı|tuna,"
+        "Wasabi|wasabi,Soya Sosu|soy sauce",
+        "Avokado,Salatalık,Krem Peyniri,Tavuk,Mısır,Mayonez",
+        cuisine="Japon Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Ramen",
+        "Et suyu, erişte, haşlanmış yumurta ve sebzelerle hazırlanan Japon "
+        "çorbası.",
+        "Photorealistic Japanese ramen bowl with noodles, soft-boiled egg, "
+        "chashu pork and green onion, no text, no watermark.",
+        "Ramen Eriştesi|noodles,Et Suyu|broth,Yumurta|egg,Domuz Eti|pork,"
+        "Yeşil Soğan|green onion,Soya Sosu|soy sauce",
+        "Pirinç,Patates,Mantar,Kaşar Peyniri,Limon,Bezelye",
+        cuisine="Japon Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Chicken Teriyaki",
+        "Tavuk etinin tatlı-tuzlu teriyaki sosla pişirilip pirinçle servis "
+        "edildiği Japon yemeği.",
+        "Photorealistic Japanese chicken teriyaki with glossy sauce, sesame "
+        "seeds and steamed rice, no text, no watermark.",
+        "Tavuk|chicken,Soya Sosu|soy sauce,Mirin|mirin,Şeker|sugar,"
+        "Pirinç|rice,Zencefil|ginger",
+        "Patates,Domates,Mantar,Kaşar Peyniri,Bezelye,Limon",
+        cuisine="Japon Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Butter Chicken",
+        "Tandır tavuk parçalarının domates, tereyağı ve baharatlı krema sosunda "
+        "piştiği Hint yemeği.",
+        "Photorealistic Indian butter chicken in a creamy tomato sauce with "
+        "cilantro and naan bread, no text, no watermark.",
+        "Tavuk|chicken,Domates|tomato,Tereyağı|butter,Krema|cream,"
+        "Garam Masala|spice,Zencefil|ginger",
+        "Patates,Pirinç,Mantar,Bezelye,Yoğurt,Limon",
+        cuisine="Hint Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Biryani",
+        "Baharatlı et veya sebze harcıyla katmanlanıp pişirilen aromatik Hint "
+        "pilavı.",
+        "Photorealistic Indian biryani with saffron rice, tender meat, fried "
+        "onions and mint, no text, no watermark.",
+        "Pirinç|rice,Tavuk|chicken,Soğan|onion,Yoğurt|yogurt,Safran|saffron,"
+        "Garam Masala|spice",
+        "Patates,Mantar,Bezelye,Kaşar Peyniri,Limon,Domates",
+        cuisine="Hint Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Samosa",
+        "Baharatlı patates ve bezelye harcıyla doldurulup kızartılan üçgen Hint "
+        "hamur işi.",
+        "Photorealistic Indian samosas with crispy golden pastry, chutney and "
+        "cilantro, no text, no watermark.",
+        "Un|flour,Patates|potato,Bezelye|pea,Soğan|onion,Kimyon|cumin,"
+        "Kişniş|coriander",
+        "Kıyma,Pirinç,Mantar,Kaşar Peyniri,Domates,Limon",
+        cuisine="Hint Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Kung Pao Chicken",
+        "Tavuk, yer fıstığı ve kurutulmuş biberin acı-tatlı sosla piştiği Çin "
+        "yemeği.",
+        "Photorealistic Chinese kung pao chicken with peanuts, dried chilies and "
+        "scallions in a wok, no text, no watermark.",
+        "Tavuk|chicken,Yer Fıstığı|peanut,Kurutulmuş Biber|dried chili,"
+        "Soya Sosu|soy sauce,Sarımsak|garlic,Zencefil|ginger",
+        "Patates,Pirinç,Mantar,Bezelye,Kaşar Peyniri,Limon",
+        cuisine="Çin Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Fried Rice",
+        "Haşlanmış pirincin sebze, yumurta ve soya sosuyla tavada kavrulduğu Çin "
+        "yemeği.",
+        "Photorealistic Chinese fried rice with egg, peas, carrots and scallions "
+        "in a wok, no text, no watermark.",
+        "Pirinç|rice,Yumurta|egg,Bezelye|pea,Havuç|carrot,Yeşil Soğan|scallion,"
+        "Soya Sosu|soy sauce",
+        "Patates,Mantar,Kaşar Peyniri,Domates,Limon,Tavuk",
+        cuisine="Çin Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Pad Thai",
+        "Pirinç eriştesi, yer fıstığı, yumurta ve tamarind sosla hazırlanan "
+        "Tayland yemeği.",
+        "Photorealistic Thai pad thai with rice noodles, peanuts, egg, lime and "
+        "bean sprouts, no text, no watermark.",
+        "Pirinç Eriştesi|rice noodles,Yer Fıstığı|peanut,Yumurta|egg,"
+        "Tamarind Sos|tamarind,Lime|lime,Soja Filizi|bean sprout",
+        "Patates,Mantar,Kaşar Peyniri,Domates,Bezelye,Yoğurt",
+        cuisine="Tayland Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Bibimbap",
+        "Pirinç üzerine sebze, et ve yumurtanın gochujang sosla karıştırılarak "
+        "servis edildiği Kore yemeği.",
+        "Photorealistic Korean bibimbap bowl with rice, vegetables, beef, fried "
+        "egg and gochujang sauce, no text, no watermark.",
+        "Pirinç|rice,Dana Eti|beef,Yumurta|egg,Ispanak|spinach,"
+        "Havuç|carrot,Gochujang|chili paste",
+        "Patates,Mantar,Kaşar Peyniri,Domates,Limon,Bezelye",
+        cuisine="Kore Mutfağı",
+        themes=("world", "asian"),
+    ),
+    _fallback_dish(
+        "Tacos al Pastor",
+        "Baharatlı domuz eti, ananas ve soğanla mısır tortillasında servis edilen "
+        "Meksika sokağı lezzeti.",
+        "Photorealistic Mexican tacos al pastor with pineapple, onion, cilantro "
+        "and lime on corn tortillas, no text, no watermark.",
+        "Mısır Tortillası|tortilla,Domuz Eti|pork,Ananas|pineapple,Soğan|onion,"
+        "Kişniş|cilantro,Lime|lime",
+        "Pirinç,Patates,Mantar,Kaşar Peyniri,Domates,Bezelye",
+        cuisine="Meksika Mutfağı",
+        themes=("world", "american"),
+    ),
+    _fallback_dish(
+        "Guacamole",
+        "Ezilmiş avokado, lime, soğan ve kişnişle hazırlanan Meksika mezesi.",
+        "Photorealistic Mexican guacamole in a bowl with tortilla chips, lime, "
+        "cilantro and tomato, no text, no watermark.",
+        "Avokado|avocado,Lime|lime,Soğan|onion,Kişniş|cilantro,Domates|tomato,"
+        "Jalapeno|chili",
+        "Pirinç,Patates,Mantar,Kaşar Peyniri,Bezelye,Yoğurt",
+        cuisine="Meksika Mutfağı",
+        themes=("world", "american"),
+    ),
+    _fallback_dish(
+        "Cheeseburger",
+        "Izgara dana köftesi, cheddar peyniri, marul ve domatesle hazırlanan "
+        "Amerikan klasiği.",
+        "Photorealistic American cheeseburger with melted cheddar, lettuce, "
+        "tomato, pickles and sesame bun, no text, no watermark.",
+        "Dana Kıyma|beef,Cheddar|cheese,Hamburger Ekmeği|bun,Marul|lettuce,"
+        "Domates|tomato,Turşu|pickle",
+        "Pirinç,Mantar,Bezelye,Kaşar Peyniri,Limon,Soğan",
+        cuisine="Amerikan Mutfağı",
+        themes=("world", "american"),
+    ),
+    _fallback_dish(
+        "Apple Pie",
+        "Elma, tarçın ve tereyağıyla doldurulup fırınlanan Amerikan elmalı "
+        "turtası.",
+        "Photorealistic American apple pie with a golden lattice crust, cinnamon "
+        "and sliced apples, no text, no watermark.",
+        "Elma|apple,Tarçın|cinnamon,Şeker|sugar,Un|flour,Tereyağı|butter,"
+        "Limon|lemon",
+        "Çilek,Muz,Kakao,Süt,Pirinç,Ceviz",
+        cuisine="Amerikan Mutfağı",
+        themes=("world", "american"),
+    ),
+    _fallback_dish(
+        "Hummus",
+        "Nohut, tahin, limon ve sarımsakla hazırlanan Orta Doğu mezesi.",
+        "Photorealistic Middle Eastern hummus with olive oil, paprika, parsley "
+        "and pita bread, no text, no watermark.",
+        "Nohut|chickpea,Tahin|tahini,Limon|lemon,Sarımsak|garlic,"
+        "Zeytinyağı|olive oil,Kimyon|cumin",
+        "Pirinç,Patates,Mantar,Kaşar Peyniri,Domates,Bezelye",
+        cuisine="Orta Doğu Mutfağı",
+        themes=("world", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Falafel",
+        "Nohut, soğan ve baharatlarla hazırlanıp kızartılan Orta Doğu köftesi.",
+        "Photorealistic Middle Eastern falafel balls with tahini sauce, salad "
+        "and pita, no text, no watermark.",
+        "Nohut|chickpea,Soğan|onion,Sarımsak|garlic,Maydanoz|parsley,"
+        "Kimyon|cumin,Un|flour",
+        "Pirinç,Patates,Mantar,Kaşar Peyniri,Domates,Bezelye",
+        cuisine="Orta Doğu Mutfağı",
+        themes=("world", "mediterranean"),
+    ),
+    _fallback_dish(
+        "Borscht",
+        "Pancar, lahana ve et suyuyla pişen, ekşi krema ile servis edilen Doğu "
+        "Avrupa çorbası.",
+        "Photorealistic Eastern European borscht in a bowl with beetroot, sour "
+        "cream and dill, no text, no watermark.",
+        "Pancar|beetroot,Lahana|cabbage,Et Suyu|broth,Patates|potato,"
+        "Soğan|onion,Ekşi Krema|sour cream",
+        "Pirinç,Mantar,Kaşar Peyniri,Domates,Bezelye,Limon",
+        cuisine="Rus Mutfağı",
+        themes=("world", "european"),
     ),
 ]
-
-
-_FALLBACK_CACHE_KEY = "masterchef:last_fallback_dish"
-_LAST_DISH_CACHE_KEY = "masterchef:last_dish"
 
 
 def _cache_get(key):
@@ -354,74 +776,192 @@ def _cache_get(key):
         return None
 
 
-def _cache_set(key, value, timeout=60 * 60 * 24):
+def _cache_set(key, value, timeout=60 * 60 * 24 * 7):
     try:
         cache.set(key, value, timeout)
     except Exception:  # pragma: no cover - cache backend outage
         pass
 
 
-def fallback_round() -> dict:
-    """Return a curated, valid round when the model is unavailable.
+def _recent_dishes() -> list[str]:
+    value = _cache_get(_RECENT_CACHE_KEY) or []
+    if not isinstance(value, (list, tuple)):
+        return []
+    return [str(item)[:80] for item in value if isinstance(item, str) and item.strip()]
 
-    The previous fallback dish is skipped when possible so repeated outages do
-    not keep serving the same plate (e.g. always lentil soup).
+
+def _remember_dishes(dishes) -> None:
+    recent = _recent_dishes()
+    seen = {normalize_name(item) for item in recent}
+    for dish in dishes:
+        if not isinstance(dish, str):
+            continue
+        key = normalize_name(dish)
+        if key and key not in seen:
+            seen.add(key)
+            recent.append(dish[:80])
+    _cache_set(_RECENT_CACHE_KEY, recent[-_RECENT_LIMIT:])
+
+
+def _public_round(round_data: dict) -> dict:
+    return {
+        key: copy.deepcopy(value)
+        for key, value in round_data.items()
+        if not key.startswith("_")
+    }
+
+
+def fallback_rounds(
+    count: int = 1, cuisine: str = DEFAULT_CUISINE, exclude=None
+) -> list[dict]:
+    """Return ``count`` distinct curated dishes from the world table.
+
+    Recent dishes are skipped so repeated outages do not keep serving the same
+    plate, and the requested cuisine theme is preferred before global dishes
+    are used to fill the batch.
     """
-    last = _cache_get(_FALLBACK_CACHE_KEY)
-    candidates = [dish for dish in _FALLBACK_DISHES if dish["dish"] != last]
-    chosen = random.choice(candidates or _FALLBACK_DISHES)
-    _cache_set(_FALLBACK_CACHE_KEY, chosen["dish"])
-    return copy.deepcopy(chosen)
+    try:
+        count = max(1, min(int(count or 1), _MAX_BATCH))
+    except (TypeError, ValueError):
+        count = 1
+    if cuisine not in _CUISINE_LABELS:
+        cuisine = DEFAULT_CUISINE
+
+    excluded = {
+        normalize_name(item)
+        for item in [*_recent_dishes(), *(exclude or [])]
+        if isinstance(item, str) and item.strip()
+    }
+
+    def key(item):
+        return normalize_name(item["dish"])
+
+    themed = [
+        item
+        for item in _FALLBACK_DISHES
+        if cuisine == DEFAULT_CUISINE or cuisine in item.get("_themes", ())
+    ]
+    primary = [item for item in themed if key(item) not in excluded]
+    secondary = [
+        item
+        for item in _FALLBACK_DISHES
+        if key(item) not in excluded and item not in primary
+    ]
+    random.shuffle(primary)
+    random.shuffle(secondary)
+
+    chosen, chosen_keys = [], set()
+    for item in [*primary, *secondary, *_FALLBACK_DISHES]:
+        item_key = key(item)
+        if item_key in chosen_keys:
+            continue
+        chosen.append(item)
+        chosen_keys.add(item_key)
+        if len(chosen) >= count:
+            break
+
+    _remember_dishes([item["dish"] for item in chosen])
+    return [_public_round(item) for item in chosen]
 
 
-def generate_round() -> dict:
-    """Generate one validated dish round, falling back to a curated dish."""
+def fallback_round() -> dict:
+    """Single-dish compatibility wrapper around :func:`fallback_rounds`."""
+    return fallback_rounds(1)[0]
+
+
+def _dedupe_with_fallback(
+    rounds: list[dict], count: int, cuisine: str, excluded: set[str]
+) -> list[dict]:
+    kept, seen = [], set(excluded)
+    for round_data in rounds:
+        key = normalize_name(round_data["dish"])
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(round_data)
+        if len(kept) >= count:
+            break
+    if len(kept) < count:
+        kept.extend(
+            fallback_rounds(count - len(kept), cuisine, exclude=list(seen))
+        )
+    return kept[:count]
+
+
+def generate_rounds(
+    count: int = 1,
+    cuisine: str = DEFAULT_CUISINE,
+    exclude=None,
+) -> list[dict]:
+    """Generate all dishes for a match in one request.
+
+    The prompt forces world-cuisine variety, a different main ingredient and
+    course type per dish, and an explicit avoid-list built from recently served
+    dishes. Invalid or repetitive menus are retried and then filled from the
+    curated world fallback pool.
+    """
+    try:
+        count = max(1, min(int(count or 1), _MAX_BATCH))
+    except (TypeError, ValueError):
+        count = 1
+    if cuisine not in _CUISINE_LABELS:
+        cuisine = DEFAULT_CUISINE
+
+    recent = _recent_dishes()
+    excluded = {
+        normalize_name(item)
+        for item in [*recent, *(exclude or [])]
+        if isinstance(item, str) and item.strip()
+    }
+
     if not _api_key():
-        logger.info("NVIDIA_API_KEY is not configured; using fallback dish")
-        return fallback_round()
+        logger.info("NVIDIA_API_KEY is not configured; using fallback dishes")
+        return fallback_rounds(count, cuisine, exclude=exclude)
 
-    last_dish = _cache_get(_LAST_DISH_CACHE_KEY)
     messages = [
         {"role": "system", "content": _SYSTEM_PROMPT},
-        {"role": "user", "content": _USER_PROMPT},
+        {"role": "user", "content": _user_prompt(count, cuisine, recent)},
     ]
     for attempt in range(_MAX_RETRIES + 1):
         try:
-            payload = _chat_json(messages, _model(), 0.9, _max_tokens())
-            round_data = _validate_round(payload)
-            # The model occasionally latches onto one popular dish. Ask once
-            # more when the same plate would be served twice in a row.
-            repeated = (
-                last_dish
-                and normalize_name(round_data["dish"]) == normalize_name(last_dish)
-            )
+            payload = _chat_json(messages, _model(), 1.0, _max_tokens())
+            rounds = _validate_rounds(payload, count)
+            repeated = [
+                item["dish"]
+                for item in rounds
+                if normalize_name(item["dish"]) in excluded
+            ]
             if repeated and attempt < _MAX_RETRIES:
                 logger.info(
-                    "Model repeated the previous dish (%s); asking for another",
-                    round_data["dish"],
+                    "Model repeated recently served dishes (%s); asking again",
+                    ", ".join(repeated),
                 )
                 messages.append(
                     {
                         "role": "user",
                         "content": (
-                            f'"{round_data["dish"]}" was served in the previous '
-                            "round. Invent a clearly different Turkish dish and "
-                            "return ONLY the JSON object."
+                            "These dishes were already served recently: "
+                            + ", ".join(repeated)
+                            + ". Replace them with clearly different world dishes "
+                            "and return ONLY the corrected JSON object."
                         ),
                     }
                 )
                 continue
+            if repeated:
+                rounds = _dedupe_with_fallback(rounds, count, cuisine, excluded)
+
+            _remember_dishes([item["dish"] for item in rounds])
             logger.info(
-                "Generated Masterchef round (attempt=%s, dish=%s)",
+                "Generated Masterchef menu (attempt=%s, dishes=%s)",
                 attempt + 1,
-                round_data["dish"],
+                ", ".join(item["dish"] for item in rounds),
             )
-            _cache_set(_LAST_DISH_CACHE_KEY, round_data["dish"])
-            return round_data
+            return rounds
         except AIError as exc:
             code = str(exc)
             logger.warning(
-                "Masterchef round generation failed (attempt=%s): %s", attempt + 1, code
+                "Masterchef menu generation failed (attempt=%s): %s", attempt + 1, code
             )
             if code.startswith("http_4") or code in (
                 "api_key_missing",
@@ -434,13 +974,18 @@ def generate_round() -> dict:
                         "role": "user",
                         "content": (
                             f"That answer was rejected ({code}). Return ONLY the "
-                            "corrected JSON object with exactly 6 true ingredients "
-                            "and exactly 6 decoy ingredients."
+                            f"corrected JSON object with exactly {count} rounds, "
+                            "each having exactly 6 true and 6 decoy ingredients."
                         ),
                     }
                 )
-    logger.warning("Falling back to curated Masterchef dish")
-    return fallback_round()
+    logger.warning("Falling back to the curated world menu")
+    return fallback_rounds(count, cuisine, exclude=exclude)
+
+
+def generate_round() -> dict:
+    """Single-dish compatibility wrapper around :func:`generate_rounds`."""
+    return generate_rounds(1)[0]
 
 
 _JUDGE_SYSTEM_PROMPT = (
