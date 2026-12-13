@@ -1,0 +1,620 @@
+/* ==========================================================================
+   Turta — kurulum / ana sayfa
+   Loaded after core/css/theme.css and core/css/home.css.
+   ========================================================================== */
+
+body.turta-home-page {
+    --turta-ink: #160b18;
+    --turta-plum: #2a0f2a;
+    --turta-berry: #ff5d7a;
+    --turta-berry-soft: rgba(255, 93, 122, 0.15);
+    --turta-gold: #ffc857;
+    --turta-gold-soft: rgba(255, 200, 87, 0.14);
+    --turta-mint: #5ce1c8;
+    --turta-cream: #fff3e2;
+    --turta-muted: #c9adc4;
+
+    background-color: var(--turta-ink);
+    background-image:
+        radial-gradient(900px 540px at 8% -10%, rgba(255, 93, 122, 0.24), transparent 62%),
+        radial-gradient(760px 480px at 94% 2%, rgba(255, 200, 87, 0.15), transparent 58%),
+        radial-gradient(800px 560px at 50% 112%, rgba(92, 225, 200, 0.09), transparent 62%),
+        linear-gradient(180deg, rgba(22, 11, 24, 0.82), rgba(22, 11, 24, 0.97));
+    background-attachment: fixed;
+}
+
+body.turta-home-page .site-nav {
+    background: rgba(22, 11, 24, 0.82);
+    border-bottom-color: rgba(255, 200, 87, 0.14);
+}
+
+.turta-home.game-container {
+    max-width: 1080px;
+    margin-top: 26px;
+    margin-bottom: 64px;
+    padding: 40px 42px 36px;
+    border-color: rgba(255, 200, 87, 0.16);
+    background:
+        linear-gradient(180deg, rgba(42, 15, 42, 0.72), rgba(22, 11, 24, 0.94));
+    box-shadow:
+        0 40px 90px -46px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(255, 243, 226, 0.05);
+}
+
+.turta-home.game-container::before {
+    background: linear-gradient(
+        90deg,
+        var(--turta-berry),
+        rgba(255, 93, 122, 0.15) 38%,
+        rgba(255, 200, 87, 0.4) 64%,
+        var(--turta-mint)
+    );
+}
+
+.turta-home .game-back {
+    border-color: rgba(255, 200, 87, 0.22);
+    background: rgba(255, 200, 87, 0.06);
+    color: var(--turta-muted);
+}
+
+.turta-home .game-back:hover {
+    border-color: rgba(255, 200, 87, 0.5);
+    background: rgba(255, 200, 87, 0.12);
+    color: var(--turta-cream);
+}
+
+/* --------------------------------------------------------------------------
+   Hero
+   -------------------------------------------------------------------------- */
+
+.turta-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.9fr);
+    align-items: center;
+    gap: 34px;
+    margin: 12px 0 30px;
+    text-align: left;
+}
+
+.turta-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--turta-gold);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.turta-eyebrow::before {
+    content: '';
+    width: 22px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.65;
+}
+
+.turta-hero h1 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 10px 0 6px;
+    font-family: var(--font-display, sans-serif);
+    font-size: clamp(3rem, 7vw, 4.9rem);
+    font-weight: 700;
+    line-height: 0.98;
+    letter-spacing: -0.06em;
+    color: var(--turta-cream);
+    background: linear-gradient(116deg, #fff3e2 12%, #ffc857 48%, #ff8a5b 82%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.turta-logo-mark {
+    display: inline-grid;
+    width: 78px;
+    height: 78px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgba(255, 200, 87, 0.26);
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at 32% 24%, rgba(255, 243, 226, 0.16), transparent 46%),
+        rgba(42, 15, 42, 0.82);
+    box-shadow:
+        0 18px 34px -20px rgba(255, 93, 122, 0.8),
+        inset 0 1px 0 rgba(255, 243, 226, 0.1);
+    -webkit-text-fill-color: initial;
+}
+
+.turta-logo-mark svg {
+    width: 56px;
+    height: 56px;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.turta-tagline {
+    margin: 0 0 12px;
+    color: var(--turta-gold);
+    font-family: var(--font-display, sans-serif);
+    font-size: clamp(1.05rem, 2.1vw, 1.32rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.turta-lead {
+    max-width: 560px;
+    margin: 0;
+    color: var(--turta-muted);
+    font-size: 0.98rem;
+    line-height: 1.68;
+}
+
+.turta-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.turta-facts li {
+    padding: 8px 13px;
+    border: 1px solid rgba(255, 243, 226, 0.12);
+    border-radius: 999px;
+    background: rgba(255, 243, 226, 0.04);
+    color: var(--turta-muted);
+    font-size: 0.76rem;
+    letter-spacing: 0.01em;
+}
+
+.turta-facts strong {
+    color: var(--turta-cream);
+    font-weight: 700;
+}
+
+/* Decorative answer-card stack */
+.turta-hero-art {
+    position: relative;
+    min-height: 260px;
+}
+
+.turta-hero-art::before {
+    content: '';
+    position: absolute;
+    inset: 18% 8% 8%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 93, 122, 0.24), transparent 68%);
+    filter: blur(8px);
+}
+
+.turta-card-stack {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 250px;
+}
+
+.turta-fake-card,
+.turta-true-card,
+.turta-point-card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: min(220px, 58%);
+    padding: 18px 20px;
+    border-radius: 18px;
+    font-family: var(--font-display, sans-serif);
+    font-size: 1.24rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    box-shadow: 0 26px 50px -28px rgba(0, 0, 0, 0.9);
+}
+
+.turta-fake-card span,
+.turta-true-card span,
+.turta-point-card span {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.61rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.72;
+}
+
+.turta-fake-card {
+    top: 22px;
+    left: 4%;
+    transform: rotate(-7deg);
+    border: 1px solid rgba(255, 243, 226, 0.16);
+    background: rgba(42, 15, 42, 0.92);
+    color: var(--turta-cream);
+}
+
+.turta-true-card {
+    top: 72px;
+    right: 2%;
+    transform: rotate(5deg);
+    background: linear-gradient(140deg, #5ce1c8, #34b9ae);
+    color: #06211e;
+    box-shadow: 0 26px 50px -24px rgba(92, 225, 200, 0.62);
+}
+
+.turta-point-card {
+    bottom: 14px;
+    left: 26%;
+    transform: rotate(-2deg);
+    background: linear-gradient(140deg, #ffce74, #ff8a5b);
+    color: #2a0f1f;
+    font-size: 1.7rem;
+    box-shadow: 0 26px 50px -24px rgba(255, 138, 91, 0.75);
+}
+
+.turta-point-card span {
+    color: #4a1f2c;
+    opacity: 0.8;
+}
+
+/* --------------------------------------------------------------------------
+   Name + cards
+   -------------------------------------------------------------------------- */
+
+.turta-name-field {
+    border-color: rgba(255, 200, 87, 0.2);
+    background: rgba(42, 15, 42, 0.62);
+}
+
+.turta-name-field label {
+    color: var(--turta-gold);
+}
+
+.turta-name-field input {
+    border-color: rgba(255, 243, 226, 0.16);
+    background: rgba(22, 11, 24, 0.72);
+    color: var(--turta-cream);
+}
+
+.turta-name-field input:focus {
+    border-color: var(--turta-gold);
+    box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.16);
+}
+
+.turta-home .home-content {
+    gap: 18px;
+}
+
+.turta-home .game-card {
+    --lobby-accent: var(--turta-gold);
+    align-items: stretch;
+    gap: 14px;
+    padding: 26px;
+    border-color: rgba(255, 243, 226, 0.12);
+    background:
+        linear-gradient(180deg, rgba(42, 15, 42, 0.6), rgba(22, 11, 24, 0.82));
+    text-align: left;
+}
+
+.turta-home .game-card::before {
+    width: 46%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--turta-berry), transparent);
+}
+
+.turta-home .game-card:nth-child(2)::before {
+    background: linear-gradient(90deg, var(--turta-mint), transparent);
+}
+
+.turta-home .game-card:hover {
+    border-color: rgba(255, 200, 87, 0.34);
+    box-shadow: 0 30px 60px -40px rgba(255, 138, 91, 0.5);
+}
+
+.turta-home .game-card h2 {
+    margin: 0;
+    color: var(--turta-cream);
+    font-family: var(--font-display, sans-serif);
+    font-size: 1.42rem;
+    text-align: left;
+    letter-spacing: -0.03em;
+}
+
+.turta-home .game-card p {
+    margin: 0;
+    color: var(--turta-muted);
+    font-size: 0.87rem;
+    line-height: 1.55;
+    text-align: left;
+}
+
+.turta-card-kicker {
+    color: var(--turta-gold);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.turta-join-card .turta-card-kicker {
+    color: var(--turta-mint);
+}
+
+.turta-join-card.is-invited {
+    border-color: rgba(92, 225, 200, 0.42);
+    box-shadow: 0 24px 48px -30px rgba(92, 225, 200, 0.55);
+}
+
+.turta-join-card.is-invited .turta-card-kicker::after {
+    content: ' · oda kodu hazır';
+    color: var(--turta-muted);
+    letter-spacing: 0.06em;
+}
+
+.turta-select-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.turta-home .round-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    text-align: left;
+}
+
+.turta-home .round-field label {
+    color: var(--turta-muted);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.63rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.turta-home .round-field select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid rgba(255, 243, 226, 0.16);
+    border-radius: 10px;
+    background: rgba(22, 11, 24, 0.76);
+    color: var(--turta-cream);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.turta-home .round-field select:focus {
+    border-color: var(--turta-gold);
+    box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.14);
+}
+
+.turta-home .game-card input {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid rgba(255, 243, 226, 0.16);
+    border-radius: 10px;
+    background: rgba(22, 11, 24, 0.76);
+    color: var(--turta-cream);
+    font-family: var(--font-mono, monospace);
+    font-size: 1.1rem;
+    letter-spacing: 0.24em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.turta-home .game-card input::placeholder {
+    color: rgba(201, 173, 196, 0.6);
+    letter-spacing: 0.12em;
+}
+
+.turta-home .game-card input:focus {
+    border-color: var(--turta-mint);
+    box-shadow: 0 0 0 3px rgba(92, 225, 200, 0.14);
+}
+
+.turta-home .game-btn {
+    width: 100%;
+    margin-top: auto;
+    background: linear-gradient(135deg, #ffd074, #ff9a5b 56%, #ff6f7f);
+    color: #2a0f1f;
+    box-shadow: 0 18px 32px -18px rgba(255, 138, 91, 0.9);
+}
+
+.turta-home .game-btn:not(:disabled):hover {
+    background: linear-gradient(135deg, #ffdf9c, #ffa96e 56%, #ff8190);
+}
+
+.turta-home .game-card:nth-child(2) .game-btn {
+    background: linear-gradient(135deg, #6ef0db, #5ce1c8 48%, #2fbfae);
+    color: #06211e;
+    box-shadow: 0 18px 32px -18px rgba(92, 225, 200, 0.75);
+}
+
+.turta-join-note {
+    margin: 2px 0 0 !important;
+    color: rgba(201, 173, 196, 0.78) !important;
+    font-size: 0.73rem !important;
+    line-height: 1.45 !important;
+}
+
+.turta-home .home-error {
+    border-color: rgba(255, 93, 122, 0.36);
+    background: rgba(255, 93, 122, 0.1);
+    color: #ffb1c0;
+}
+
+/* --------------------------------------------------------------------------
+   How it works
+   -------------------------------------------------------------------------- */
+
+.turta-how {
+    margin-top: 38px;
+    padding-top: 30px;
+    border-top: 1px solid rgba(255, 243, 226, 0.1);
+}
+
+.turta-section-heading {
+    max-width: 620px;
+    margin-bottom: 20px;
+}
+
+.turta-section-heading h2 {
+    margin: 8px 0 6px;
+    color: var(--turta-cream);
+    font-family: var(--font-display, sans-serif);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    letter-spacing: -0.04em;
+}
+
+.turta-section-heading p {
+    margin: 0;
+    color: var(--turta-muted);
+    font-size: 0.9rem;
+}
+
+.turta-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.turta-steps li {
+    position: relative;
+    padding: 20px 18px;
+    border: 1px solid rgba(255, 243, 226, 0.1);
+    border-radius: 16px;
+    background: rgba(42, 15, 42, 0.42);
+}
+
+.turta-step-no {
+    display: inline-block;
+    margin-bottom: 10px;
+    color: var(--turta-berry);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.turta-steps h3 {
+    margin: 0 0 5px;
+    color: var(--turta-cream);
+    font-family: var(--font-display, sans-serif);
+    font-size: 1.02rem;
+    letter-spacing: -0.02em;
+}
+
+.turta-steps p {
+    margin: 0;
+    color: var(--turta-muted);
+    font-size: 0.79rem;
+    line-height: 1.5;
+}
+
+.turta-home .comments {
+    border-color: rgba(255, 243, 226, 0.1);
+    background: rgba(42, 15, 42, 0.35);
+}
+
+.turta-home .footer {
+    border-top-color: rgba(255, 243, 226, 0.1);
+    color: rgba(201, 173, 196, 0.72);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+    .turta-hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .turta-hero-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .turta-eyebrow {
+        justify-content: center;
+    }
+
+    .turta-hero h1 {
+        justify-content: center;
+    }
+
+    .turta-facts {
+        justify-content: center;
+    }
+
+    .turta-hero-art {
+        min-height: 230px;
+        width: min(420px, 100%);
+        margin-inline: auto;
+    }
+
+    .turta-steps {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .turta-home.game-container {
+        margin: 12px 10px 40px;
+        padding: 26px 18px;
+        border-radius: 18px;
+    }
+
+    .turta-home .game-container::before,
+    .turta-home.game-container::before {
+        left: 18px;
+        right: 18px;
+    }
+
+    .turta-logo-mark {
+        width: 60px;
+        height: 60px;
+        border-radius: 18px;
+    }
+
+    .turta-logo-mark svg {
+        width: 44px;
+        height: 44px;
+    }
+
+    .turta-select-row {
+        grid-template-columns: 1fr;
+    }
+
+    .turta-steps {
+        grid-template-columns: 1fr;
+    }
+
+    .turta-hero-art {
+        min-height: 210px;
+    }
+
+    .turta-fake-card,
+    .turta-true-card {
+        width: 58%;
+        font-size: 1.05rem;
+    }
+
+    .turta-point-card {
+        width: 48%;
+        font-size: 1.4rem;
+    }
+}

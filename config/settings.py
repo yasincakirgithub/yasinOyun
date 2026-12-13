@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     'bilardo',
     'tetris',
     'masterchef',
+    'turta',
 ]
 
 MIDDLEWARE = [
@@ -364,6 +365,25 @@ MASTERCHEF_IMAGE_URL_TEMPLATE = os.environ.get(
 
 
 # ---------------------------------------------------------------------------
+# Turta / NVIDIA Nemotron
+# ---------------------------------------------------------------------------
+# A fresh trivia question is generated for every round. The NVIDIA values are
+# shared with Master Chef by default; each one can be overridden per game.
+TURTA_API_KEY = os.environ.get('TURTA_API_KEY', NVIDIA_API_KEY).strip()
+TURTA_BASE_URL = os.environ.get('TURTA_BASE_URL', NVIDIA_BASE_URL).rstrip('/')
+TURTA_MODEL = os.environ.get('TURTA_MODEL', NVIDIA_MODEL).strip()
+TURTA_TIMEOUT = float(os.environ.get('TURTA_TIMEOUT', str(NVIDIA_TIMEOUT)))
+TURTA_DEFAULT_DURATION = int(os.environ.get('TURTA_DEFAULT_DURATION', '90'))
+TURTA_DEFAULT_PICK_DURATION = int(
+    os.environ.get('TURTA_DEFAULT_PICK_DURATION', '45')
+)
+TURTA_DEFAULT_ROUNDS = int(os.environ.get('TURTA_DEFAULT_ROUNDS', '3'))
+TURTA_DEFAULT_CATEGORY = os.environ.get(
+    'TURTA_DEFAULT_CATEGORY', 'karisik'
+).strip().lower()
+
+
+# ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------
 
@@ -388,6 +408,7 @@ LOGGING = {
         'auction': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'tetris': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'masterchef': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'turta': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
     },
 }
 

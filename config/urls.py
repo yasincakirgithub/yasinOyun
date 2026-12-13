@@ -27,6 +27,8 @@ urlpatterns = [
     path('tetris/', include('tetris.urls')),
     # Two-player AI dish ingredient game (NVIDIA Nemotron)
     path('masterchef/', include('masterchef.urls')),
+    # Multiplayer trivia + bluff game (NVIDIA Nemotron)
+    path('turta/', include('turta.urls')),
     path('healthz/', codenames_health, name='healthz'),
     # Landing page (last so it only matches the root)
     path('', include('core.urls')),

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Turta bilgi ve blöf oyunu">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a0f2a"/>
+      <stop offset="0.55" stop-color="#3b1230"/>
+      <stop offset="1" stop-color="#160b18"/>
+    </linearGradient>
+    <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd074"/>
+      <stop offset="1" stop-color="#e89b3c"/>
+    </linearGradient>
+    <linearGradient id="filling" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a5b"/>
+      <stop offset="1" stop-color="#ff5d7a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff5d7a" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ff5d7a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="800" cy="450" r="430" fill="url(#glow)"/>
+  <g opacity="0.18" fill="none" stroke="#ffc857" stroke-width="2">
+    <circle cx="260" cy="190" r="74"/>
+    <circle cx="1350" cy="690" r="98"/>
+    <path d="M110 720 250 580l140 140-140 140z"/>
+    <path d="M1280 160h180v180h-180z"/>
+  </g>
+  <g transform="translate(800 470)">
+    <ellipse cx="0" cy="210" rx="340" ry="58" fill="#0b050d" opacity="0.55"/>
+    <path d="M-330 0a330 250 0 0 1 660 0Z" fill="url(#filling)"/>
+    <path d="M-330 0h660a330 250 0 0 1-660 0Z" fill="#ffb066"/>
+    <path d="M-330 0h660" stroke="#2a0f1f" stroke-width="16" opacity="0.35"/>
+    <path d="M-352 0a352 272 0 0 1 704 0" fill="none" stroke="url(#crust)" stroke-width="46" stroke-linecap="round"/>
+    <g fill="#fff3d6">
+      <circle cx="-160" cy="-120" r="30"/>
+      <circle cx="-40" cy="-176" r="24"/>
+      <circle cx="96" cy="-150" r="32"/>
+      <circle cx="210" cy="-78" r="22"/>
+      <circle cx="-210" cy="-36" r="20"/>
+      <circle cx="20" cy="-70" r="18"/>
+    </g>
+    <g fill="#5ce1c8">
+      <rect x="-210" y="-150" width="46" height="46" rx="10" transform="rotate(18 -187 -127)"/>
+      <rect x="130" y="-190" width="40" height="40" rx="9" transform="rotate(-16 150 -170)"/>
+      <rect x="-30" y="-10" width="38" height="38" rx="9" transform="rotate(28 -11 9)"/>
+    </g>
+    <path d="M-260 90h520" stroke="#2a0f1f" stroke-width="10" opacity="0.16" stroke-linecap="round"/>
+  </g>
+  <g font-family="'Space Grotesk','Segoe UI',sans-serif" text-anchor="middle">
+    <text x="800" y="128" fill="#ffc857" font-size="30" font-weight="700" letter-spacing="14">BİLGİ &amp; BLÖF</text>
+    <text x="800" y="236" fill="#fff3e2" font-size="150" font-weight="700" letter-spacing="-8">Turta</text>
+    <text x="800" y="790" fill="#c9adc4" font-size="38" font-weight="600">Doğruyu bul. En iyi blöfü sen yaz.</text>
+  </g>
+</svg>

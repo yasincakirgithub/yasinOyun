@@ -1,0 +1,264 @@
+{% load static static_version %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turta — Oda {{ room_code }}</title>
+    <meta name="description" content="Turta odası {{ room_code }}. Soru geliyor, blöfünü yaz, doğruyu bul.">
+    <meta name="theme-color" content="#160b18">
+    <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/theme.css' %}">
+    <link rel="stylesheet" href="{% static_v 'core/css/game.css' %}">
+    <link rel="stylesheet" href="{% static_v 'turta/css/game.css' %}">
+</head>
+<body class="game-shell-page turta-game-page"
+      data-room-code="{{ room_code }}"
+      data-room-exists="{{ room_exists|yesno:'1,0' }}">
+    {% include 'core/_navbar.html' %}
+    <main id="main" tabindex="-1" class="game-container turta-container">
+        <a class="game-back" href="{% url 'turta:home' %}">Turta Ana Sayfa</a>
+
+        <header class="turta-head">
+            <div class="turta-head-brand">
+                <span class="turta-head-mark" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" fill="none">
+                        <path d="M8 38c0-13.3 10.7-24 24-24s24 10.7 24 24H8Z" fill="#ffb703"/>
+                        <path d="M8 38h48a24 24 0 0 1-48 0Z" fill="#ff8a5b"/>
+                        <circle cx="23" cy="29" r="3" fill="#fff3d6"/>
+                        <circle cx="33" cy="24" r="2.5" fill="#fff3d6"/>
+                        <circle cx="42" cy="30" r="3" fill="#fff3d6"/>
+                    </svg>
+                </span>
+                <div>
+                    <span class="turta-eyebrow">Bilgi &amp; blöf masası</span>
+                    <h1>Turta</h1>
+                </div>
+            </div>
+            <div class="turta-head-right">
+                <span class="turta-room-label">Oda</span>
+                <button id="copy-code-btn" class="room-code turta-room-code" type="button"
+                        title="Oda kodunu kopyala">{{ room_code }}</button>
+                <button id="share-btn" class="ghost-btn turta-ghost" type="button">Davet et</button>
+            </div>
+        </header>
+
+        <section id="turta-loading" class="turta-panel turta-center" aria-live="polite">
+            <div class="turta-spinner" aria-hidden="true"></div>
+            <h2 id="loading-title">Oda yükleniyor</h2>
+            <p class="turta-muted" id="loading-text">Bağlantı kuruluyor…</p>
+        </section>
+
+        <section id="turta-gate" class="turta-panel turta-center hidden">
+            <span class="turta-eyebrow">Davet edildin</span>
+            <h2>Odaya katıl</h2>
+            <p class="turta-muted">
+                <strong>{{ room_code }}</strong> numaralı turtaya katılmak için görünen adını gir.
+            </p>
+            <label class="turta-label" for="gate-name">Görünen adın</label>
+            <input id="gate-name" class="turta-input" type="text" maxlength="30"
+                   autocomplete="nickname" placeholder="Adın">
+            <p id="gate-error" class="home-error hidden" role="alert"></p>
+            <button id="gate-join-btn" class="game-btn turta-btn" type="button">KATIL</button>
+            <a class="turta-link" href="{% url 'turta:home' %}">Ana sayfaya dön</a>
+        </section>
+
+        <section id="turta-lobby" class="turta-panel hidden" aria-labelledby="lobby-title">
+            <div class="turta-lobby-head">
+                <div>
+                    <span class="turta-eyebrow">Bekleme odası</span>
+                    <h2 id="lobby-title">Masa kuruluyor</h2>
+                    <p class="turta-muted" id="lobby-hint">En az iki oyuncu bağlanınca oda sahibi başlatabilir.</p>
+                </div>
+                <span id="lobby-count" class="turta-pill">0/10 oyuncu</span>
+            </div>
+
+            <div id="player-list" class="turta-player-list" aria-live="polite"></div>
+
+            <div class="turta-lobby-controls">
+                <div class="round-field">
+                    <label for="category-select">Kategori</label>
+                    <select id="category-select">
+                        {% for choice in category_choices %}
+                            <option value="{{ choice.id }}"{% if choice.id == default_category %} selected{% endif %}>{{ choice.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="round-field">
+                    <label for="rounds-select">Tur sayısı</label>
+                    <select id="rounds-select">
+                        {% for rounds in total_round_choices %}
+                            <option value="{{ rounds }}"{% if rounds == default_total_rounds %} selected{% endif %}>{{ rounds }} tur</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="round-field">
+                    <label for="duration-select">Blöf süresi</label>
+                    <select id="duration-select">
+                        {% for seconds in duration_choices %}
+                            <option value="{{ seconds }}"{% if seconds == default_duration %} selected{% endif %}>{{ seconds }} sn</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="round-field">
+                    <label for="pick-select">Seçim süresi</label>
+                    <select id="pick-select">
+                        {% for seconds in pick_duration_choices %}
+                            <option value="{{ seconds }}"{% if seconds == default_pick_duration %} selected{% endif %}>{{ seconds }} sn</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="turta-lobby-actions">
+                <button id="start-btn" class="game-btn turta-btn" type="button" disabled>
+                    OYUNU BAŞLAT
+                </button>
+                <p class="turta-muted" id="start-note">Oda sahibi bekleniyor.</p>
+            </div>
+            <p id="lobby-error" class="home-error hidden" role="alert"></p>
+
+            <div class="turta-rules-strip">
+                <span>1. Herkes bir blöf yazar.</span>
+                <span>2. Cevaplar karışır.</span>
+                <span>3. Doğruyu bul: +1 · Kandır: +2.</span>
+            </div>
+        </section>
+
+        <section id="turta-generating" class="turta-panel turta-center hidden" aria-live="polite">
+            <div class="turta-spinner" aria-hidden="true"></div>
+            <span class="turta-eyebrow">Nemotron çalışıyor</span>
+            <h2 id="generating-title">Yeni soru yazılıyor</h2>
+            <p class="turta-muted" id="generating-copy">Yapay zekâ bu tur için taze ve zor bir soru hazırlıyor…</p>
+        </section>
+
+        <section id="turta-writing" class="turta-screen hidden" aria-labelledby="writing-question">
+            <div class="turta-round-bar">
+                <div class="turta-round-tags">
+                    <span id="writing-round" class="turta-pill">1. tur</span>
+                    <span id="writing-category" class="turta-pill turta-pill-accent">Karışık</span>
+                </div>
+                <div id="writing-timer" class="turta-clock" role="timer" aria-live="off">01:30</div>
+            </div>
+
+            <article class="turta-question-card">
+                <span class="turta-eyebrow">Soru</span>
+                <h2 id="writing-question"></h2>
+                <p class="turta-muted">Cevabı bilmiyor olabilirsin. Önemli olan arkadaşlarını inandırmak.</p>
+            </article>
+
+            <div class="turta-writing-grid">
+                <div class="turta-write-card">
+                    <label class="turta-label" for="bluff-input">Senin blöfün</label>
+                    <textarea id="bluff-input" class="turta-textarea" maxlength="90" rows="3"
+                              placeholder="İnandırıcı bir yanlış cevap yaz…"></textarea>
+                    <div class="turta-write-meta">
+                        <span id="bluff-counter">0/90</span>
+                        <button id="joker-btn" class="turta-joker" type="button">
+                            <span aria-hidden="true">🃏</span> Joker önerisi
+                        </button>
+                    </div>
+                    <button id="submit-bluff-btn" class="game-btn turta-btn" type="button" disabled>
+                        BLÖFÜ GÖNDER
+                    </button>
+                    <p id="bluff-error" class="home-error hidden" role="alert"></p>
+                </div>
+
+                <aside class="turta-wait-card">
+                    <span class="turta-eyebrow">Masadaki durum</span>
+                    <h3 id="writing-status">0/0 blöf geldi</h3>
+                    <div id="writing-players" class="turta-mini-players"></div>
+                    <p class="turta-muted" id="writing-hint">
+                        Herkes gönderince cevaplar karışacak ve doğruyu arayacaksın.
+                    </p>
+                </aside>
+            </div>
+        </section>
+
+        <section id="turta-picking" class="turta-screen hidden" aria-labelledby="picking-question">
+            <div class="turta-round-bar">
+                <div class="turta-round-tags">
+                    <span id="picking-round" class="turta-pill">1. tur</span>
+                    <span id="picking-category" class="turta-pill turta-pill-accent">Karışık</span>
+                </div>
+                <div id="picking-timer" class="turta-clock" role="timer" aria-live="off">00:45</div>
+            </div>
+
+            <article class="turta-question-card turta-question-compact">
+                <span class="turta-eyebrow">Doğrusu hangisi?</span>
+                <h2 id="picking-question"></h2>
+                <p class="turta-muted">Biri gerçek, gerisi arkadaşlarının blöfü. Kendi blöfün listede yok.</p>
+            </article>
+
+            <div id="pick-options" class="turta-options" role="group" aria-label="Cevap seçenekleri"></div>
+
+            <div class="turta-pick-actions">
+                <button id="submit-pick-btn" class="game-btn turta-btn" type="button" disabled>
+                    CEVABI KİLİTLE
+                </button>
+                <p id="picking-status" class="turta-muted">0/0 oyuncu seçti</p>
+                <p id="pick-error" class="home-error hidden" role="alert"></p>
+            </div>
+        </section>
+
+        <section id="turta-reveal" class="turta-screen hidden" aria-labelledby="reveal-true">
+            <div class="turta-reveal-hero">
+                <span class="turta-eyebrow">Doğru cevap</span>
+                <h2 id="reveal-true"></h2>
+                <p id="reveal-fact" class="turta-muted"></p>
+                <div id="reveal-your-result" class="turta-your-result"></div>
+            </div>
+
+            <div class="turta-reveal-grid">
+                <div class="turta-reveal-options">
+                    <h3>Cevaplar ve avlar</h3>
+                    <div id="reveal-options"></div>
+                </div>
+                <aside class="turta-leaderboard-card">
+                    <h3>Puan durumu</h3>
+                    <ol id="reveal-leaderboard" class="turta-leaderboard"></ol>
+                    <p id="reveal-countdown" class="turta-muted"></p>
+                    <a class="turta-link" href="{% url 'turta:home' %}">Masadan ayrıl</a>
+                </aside>
+            </div>
+        </section>
+
+        <section id="turta-finished" class="turta-screen hidden" aria-labelledby="finished-title">
+            <div class="turta-finish-hero">
+                <span class="turta-eyebrow">Oyun bitti</span>
+                <h2 id="finished-title">Turtanın kralı</h2>
+                <p id="finished-winner" class="turta-winner-line"></p>
+            </div>
+            <div class="turta-finish-grid">
+                <div class="turta-final-card">
+                    <h3>Final tablosu</h3>
+                    <ol id="final-leaderboard" class="turta-leaderboard"></ol>
+                </div>
+                <aside class="turta-final-card turta-final-summary">
+                    <h3>Son soru</h3>
+                    <p id="final-question" class="turta-muted"></p>
+                    <p id="final-answer"></p>
+                    <div class="turta-final-actions">
+                        <button id="rematch-btn" class="game-btn turta-btn hidden" type="button">
+                            YENİ OYUN
+                        </button>
+                        <a class="turta-ghost turta-link" href="{% url 'turta:home' %}">Ana sayfa</a>
+                    </div>
+                    <p id="rematch-note" class="turta-muted"></p>
+                </aside>
+            </div>
+        </section>
+
+        <section id="turta-missing" class="turta-panel turta-center hidden">
+            <span class="turta-eyebrow">Oda bulunamadı</span>
+            <h2>Bu turta fırından çıkmış olabilir.</h2>
+            <p class="turta-muted">Oda kodu yanlış olabilir ya da odanın süresi dolmuş olabilir.</p>
+            <a class="game-btn turta-btn" href="{% url 'turta:home' %}">YENİ ODA KUR</a>
+        </section>
+
+        <div id="toast" class="turta-toast hidden" role="status" aria-live="polite"></div>
+    </main>
+
+    <script src="{% static_v 'turta/js/game.js' %}"></script>
+</body>
+</html>

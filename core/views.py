@@ -188,6 +188,22 @@ GAMES = [
         "image_width": 1600,
         "image_height": 497,
     },
+    {
+        "slug": "turta",
+        "url_name": "turta:home",
+        "title": "Turta",
+        "description": (
+            "Yapay zekâ her tur yeni bir soru üretir; sen inandırıcı bir blöf yaz. "
+            "Doğruyu bul +1, arkadaşlarını kandır her biri için +2 puan kazan."
+        ),
+        "tag": "Parti",
+        "tone": "rose",
+        "players": "2–10 oyuncu",
+        "mode": "Canlı / Yapay Zekâ",
+        "image": "core/img/turta.svg",
+        "image_width": 1600,
+        "image_height": 900,
+    },
 ]
 
 
