@@ -178,6 +178,35 @@ class DecideTests(unittest.TestCase):
         )
         self.assertEqual(result["winner"], "A")
 
+    def test_more_than_two_players_highest_score_wins(self):
+        result = decide(
+            {
+                "A": {"correct_count": 6, "wrong_count": 0, "score": 83, "submitted_ms": 900},
+                "B": {"correct_count": 6, "wrong_count": 0, "score": 100, "submitted_ms": 500},
+                "C": {"correct_count": 2, "wrong_count": 4, "score": 10, "submitted_ms": 100},
+            }
+        )
+        self.assertEqual(result["winner"], "B")
+        self.assertEqual(
+            result["correct_counts"], {"A": 6, "B": 6, "C": 2}
+        )
+
+    def test_more_than_two_players_tie_breaks_among_leaders(self):
+        # A and B tie on score; the correct-count stage decides between them.
+        result = decide(
+            {
+                "A": {"correct_count": 5, "wrong_count": 1, "score": 80, "submitted_ms": 100},
+                "B": {"correct_count": 6, "wrong_count": 0, "score": 80, "submitted_ms": 900},
+                "C": {"correct_count": 6, "wrong_count": 0, "score": 40, "submitted_ms": 50},
+            }
+        )
+        self.assertEqual(result["winner"], "B")
+
+    def test_more_than_two_players_full_tie(self):
+        entry = {"correct_count": 3, "wrong_count": 1, "submitted_ms": 1000}
+        result = decide({"A": dict(entry), "B": dict(entry), "C": dict(entry)})
+        self.assertEqual(result["winner"], "TIE")
+
 
 if __name__ == "__main__":
     unittest.main()

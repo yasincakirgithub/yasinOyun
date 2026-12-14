@@ -514,11 +514,12 @@ class GameConsumer(AsyncWebsocketConsumer):
         spin_x = min(max(spin_x, -1.0), 1.0)
         spin_y = min(max(spin_y, -1.0), 1.0)
         speed = math.hypot(vx, vy)
-        if speed > 980:
-            scale = 980 / speed
+        # Fizik motorundaki MAX_SPEED ile aynı üst sınır (480) + pay.
+        if speed > 500:
+            scale = 500 / speed
             vx *= scale
             vy *= scale
-            speed = 980
+            speed = 500
         if speed < 8:
             return None, 'Vuruş gücü çok düşük.'
 

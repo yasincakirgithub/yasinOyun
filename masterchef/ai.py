@@ -992,7 +992,7 @@ _JUDGE_SYSTEM_PROMPT = (
     "You are an impartial culinary judge. You are given the real ingredients of "
     "a dish and each player's ingredient picks. Judge how completely each player "
     "found the actual ingredients; picking an ingredient that is not in the dish "
-    "is a mistake. Treat both players equally and do not favour whichever one is "
+    "is a mistake. Treat all players equally and do not favour whichever one is "
     "listed first. Refer to players by their names in the reason. Reply with "
     "valid JSON only, never prose or markdown."
 )
@@ -1005,7 +1005,8 @@ def _judge_payload(dish: str, true_ingredients: list[dict], submissions: dict) -
         if isinstance(name, str) and name.strip():
             truth.append(name.strip()[:60])
     lines = [f"Dish: {str(dish or '')[:60]}", "Actual ingredients: " + ", ".join(truth), ""]
-    for key in ("A", "B"):
+    labels = list((submissions or {}).keys()) or ["A", "B"]
+    for key in labels:
         submission = (submissions or {}).get(key) or {}
         picks = [
             str(pick)[:60]
@@ -1014,9 +1015,10 @@ def _judge_payload(dish: str, true_ingredients: list[dict], submissions: dict) -
         ]
         name = str(submission.get("name") or key)[:40]
         lines.append(f"Player {key} ({name}) selected: " + (", ".join(picks) or "(none)"))
+    choices = "|".join('"%s"' % label for label in [*labels, "TIE"])
     lines.append(
         "\nChoose the winner. Return strictly:\n"
-        '{"winner": "A"|"B"|"TIE", '
+        '{"winner": ' + choices + ', '
         '"reason": "<1-2 Turkish sentences using the player names>"}'
     )
     return "\n".join(lines)
@@ -1030,14 +1032,19 @@ def judge_round(
         logger.info("NVIDIA_API_KEY is not configured; skipping AI judging")
         return None
     model = getattr(settings, "MASTERCHEF_JUDGE_MODEL", "") or _model()
-    # Position bias guard: half of the calls see the players swapped, and the
-    # verdict is mapped back afterwards.
+    # Position bias guard: the players are presented under shuffled position
+    # labels (A, B, C, ...) and the verdict is mapped back afterwards.
     submissions = submissions or {}
-    swapped = random.random() < 0.5
-    if swapped:
-        view = {"A": submissions.get("B") or {}, "B": submissions.get("A") or {}}
-    else:
-        view = submissions
+    original_labels = list(submissions.keys()) or ["A", "B"]
+    shuffled = list(original_labels)
+    random.shuffle(shuffled)
+    position_labels = [
+        chr(ord("A") + index) for index in range(len(original_labels))
+    ]
+    view = {
+        position: (submissions.get(original) or {})
+        for position, original in zip(position_labels, shuffled)
+    }
     messages = [
         {"role": "system", "content": _JUDGE_SYSTEM_PROMPT},
         {"role": "user", "content": _judge_payload(dish, true_ingredients, view)},
@@ -1045,13 +1052,13 @@ def judge_round(
     try:
         payload = _chat_json(messages, model, 0.2, 500)
         winner = str(payload.get("winner") or "").strip().upper()
-        if winner not in ("A", "B", "TIE"):
+        if winner not in (*position_labels, "TIE"):
             raise AIError("invalid_winner")
         reason = payload.get("reason")
         if not isinstance(reason, str) or not reason.strip():
             raise AIError("invalid_reason")
-        if swapped:
-            winner = {"A": "B", "B": "A", "TIE": "TIE"}[winner]
+        if winner != "TIE":
+            winner = shuffled[position_labels.index(winner)]
         return {
             "winner": winner,
             "reason": " ".join(reason.split())[:300],

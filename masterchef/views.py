@@ -17,6 +17,7 @@ from .models import (
     DECOY_COUNT,
     DURATION_CHOICES,
     MAX_PLAYERS,
+    MIN_PLAYERS,
     TOTAL_ROUND_CHOICES,
     TRUE_COUNT,
     ChefRoom,
@@ -48,6 +49,7 @@ def home(request):
             {'id': key, 'label': label} for key, label in CUISINE_CHOICES
         ],
         'default_cuisine': services.default_cuisine(),
+        'min_players': MIN_PLAYERS,
         'max_players': MAX_PLAYERS,
         'true_count': TRUE_COUNT,
         'decoy_count': DECOY_COUNT,
@@ -61,6 +63,7 @@ def game_room(request, room_code):
     return render(request, 'masterchef/game_room.html', {
         'room_code': code,
         'room_exists': bool(room),
+        'min_players': MIN_PLAYERS,
         'max_players': MAX_PLAYERS,
         'duration_choices': list(DURATION_CHOICES),
         'default_duration': services.default_duration(),

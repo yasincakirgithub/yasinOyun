@@ -138,19 +138,6 @@ def _submission(scores: dict, key: str) -> tuple[int, int, int | None]:
         return correct, wrong, None
 
 
-def _faster(first: int | None, second: int | None) -> str | None:
-    """Return the key that submitted first, or ``None`` if it cannot tell."""
-    if first is None and second is None:
-        return None
-    if first is None:
-        return "B"
-    if second is None:
-        return "A"
-    if first == second:
-        return None
-    return "A" if first < second else "B"
-
-
 def _score_value(data: dict) -> int | None:
     """Optional 0..100 score; when both players have one it decides first."""
     if "score" not in data or data.get("score") is None:
@@ -164,41 +151,70 @@ def _score_value(data: dict) -> int | None:
 def decide(scores: dict) -> dict:
     """Pick the round winner from the deterministic score counters.
 
-    With an explicit ``score`` on both sides, the combined completeness/penalty
-    score decides first so selecting every option cannot win. Otherwise the
+    Works for any number of players (keys of ``scores``, in order). When every
+    player has an explicit ``score``, the combined completeness/penalty score
+    decides first so selecting every option cannot win. Otherwise the
     priority is: more correct ingredients, then fewer wrong picks, then the
-    earlier submission (``submitted_ms``; ``None`` counts as last). Otherwise
-    the round is a tie.
+    earlier submission (``submitted_ms``; ``None`` counts as last). Each stage
+    narrows the tied candidates; a still-tied group is a tie overall.
     """
-    data_a = (scores or {}).get("A") or {}
-    data_b = (scores or {}).get("B") or {}
-    score_a = _score_value(data_a)
-    score_b = _score_value(data_b)
+    scores = scores or {}
+    labels = list(scores.keys()) or ["A", "B"]
 
-    correct_a, wrong_a, time_a = _submission(scores, "A")
-    correct_b, wrong_b, time_b = _submission(scores, "B")
+    entries = {}
+    for label in labels:
+        correct, wrong, submitted_ms = _submission(scores, label)
+        entries[label] = {
+            "correct": correct,
+            "wrong": wrong,
+            "time": submitted_ms,
+            "score": _score_value(scores.get(label) or {}),
+        }
 
     winner = "TIE"
-    reason = "İki oyuncu da aynı sonucu aldı."
+    reason = (
+        "İki oyuncu da aynı sonucu aldı."
+        if len(labels) == 2
+        else "Oyuncular aynı sonucu aldı."
+    )
+    candidates = list(labels)
 
-    if score_a is not None and score_b is not None and score_a != score_b:
-        winner = "A" if score_a > score_b else "B"
-        reason = f"{winner} daha yüksek puanla daha dengeli seçim yaptı."
-    elif correct_a != correct_b:
-        winner = "A" if correct_a > correct_b else "B"
-        reason = f"{winner} daha fazla doğru malzeme bildi."
-    elif wrong_a != wrong_b:
-        winner = "A" if wrong_a < wrong_b else "B"
-        reason = f"{winner} aynı doğru sayısıyla daha az yanlış seçti."
-    else:
-        faster = _faster(time_a, time_b)
-        if faster is not None:
-            winner = faster
+    def narrow(cands, key, best):
+        target = best(key(c) for c in cands)
+        return [c for c in cands if key(c) == target]
+
+    # Combined score first, but only when every player carries one.
+    if all(entries[c]["score"] is not None for c in candidates):
+        candidates = narrow(candidates, lambda c: entries[c]["score"], max)
+        if len(candidates) == 1:
+            winner = candidates[0]
+            reason = f"{winner} daha yüksek puanla daha dengeli seçim yaptı."
+
+    if winner == "TIE":
+        candidates = narrow(candidates, lambda c: entries[c]["correct"], max)
+        if len(candidates) == 1:
+            winner = candidates[0]
+            reason = f"{winner} daha fazla doğru malzeme bildi."
+
+    if winner == "TIE":
+        candidates = narrow(candidates, lambda c: entries[c]["wrong"], min)
+        if len(candidates) == 1:
+            winner = candidates[0]
+            reason = f"{winner} aynı doğru sayısıyla daha az yanlış seçti."
+
+    if winner == "TIE":
+        def time_key(label):
+            submitted_ms = entries[label]["time"]
+            return submitted_ms if submitted_ms is not None else float("inf")
+
+        candidates = narrow(candidates, time_key, min)
+        if len(candidates) == 1:
+            winner = candidates[0]
             reason = f"{winner} aynı sonucu daha hızlı gönderdi."
 
     return {
         "winner": winner,
         "reason": reason,
-        "correct_counts": {"A": correct_a, "B": correct_b},
-        "wrong_counts": {"A": wrong_a, "B": wrong_b},
+        "correct_counts": {label: entries[label]["correct"] for label in labels},
+        "wrong_counts": {label: entries[label]["wrong"] for label in labels},
     }

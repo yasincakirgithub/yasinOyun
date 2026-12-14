@@ -1,11 +1,12 @@
-"""Master Chef — iki kişilik yapay zekâ destekli malzeme seçme oyunu."""
+"""Master Chef — çok oyunculu yapay zekâ destekli malzeme seçme oyunu."""
 
 import uuid
 
 from django.db import models
 from django.utils import timezone
 
-MAX_PLAYERS = 2
+MIN_PLAYERS = 2
+MAX_PLAYERS = 10
 TRUE_COUNT = 6
 DECOY_COUNT = 6
 DURATION_CHOICES = (60, 90, 120)

@@ -9,13 +9,29 @@
         W: 240,
         H: 120,
         R: 2.7,
-        POCKET_R: 5.35,
+        POCKET_R: 5.7,
+        // Cep ağzının bant çizgisi boyunca yarı genişliği. Bant cep
+        // ağızlarında kesintili olduğu için top ağızdan girerse banttan
+        // sekmez; ağız dışında banda çarpan top çeneden geri döner.
+        POCKET_MOUTH_CORNER: 6.1,
+        POCKET_MOUTH_SIDE: 5.6,
         RAIL: 12,
         STEP: 1 / 480,
-        MIN_SPEED: 1.4,
-        MAX_SPEED: 900,
-        CUSHION_BOUNCE: 0.90,
+        // Bu hızın altında top pratikte durmuş sayılır; çok yavaş
+        // sürünme kuyruğu vuruş süresini uzatmasın.
+        MIN_SPEED: 6,
+        MAX_SPEED: 480,
+        // Bant geri tepmesi hıza bağlıdır: sert çarpışmada bant daha
+        // fazla enerji yutar. Tangential oran banta paralel hızın
+        // çarpışma sonrası korunma oranıdır; her bant topu biraz yavaşlatır.
+        CUSHION_BOUNCE: 0.86,
+        CUSHION_MIN_BOUNCE: 0.60,
+        CUSHION_SPEED_LOSS: 0.00045,
+        CUSHION_TANGENTIAL: 0.88,
         BALL_BOUNCE: 0.95,
+        // Yuvarlanma sürtünmesi: sabit terim + hıza bağlı terim.
+        FRICTION_BASE: 28,
+        FRICTION_SPEED: 0.18,
         CURVE: 30,
         SPIN_DECAY: 0.85,
         HEAD_X: 60,
@@ -157,6 +173,8 @@
                 spinY: 0,
                 r: CONST.R,
                 _lastCushion: -10,
+                _px: Number(ball.x) || 0,
+                _py: Number(ball.y) || 0,
             }));
             this.time = 0;
             this.running = false;
@@ -203,8 +221,14 @@
                 vy = Math.sin(params.angle) * speed;
             }
 
-            const speed = Math.hypot(vx, vy);
+            let speed = Math.hypot(vx, vy);
             if (speed < 1) return false;
+            if (speed > CONST.MAX_SPEED) {
+                const scale = CONST.MAX_SPEED / speed;
+                vx *= scale;
+                vy *= scale;
+                speed = CONST.MAX_SPEED;
+            }
 
             const cueStats = params.cueStats || { power: 0.6, spin: 0.6, control: 0.6 };
             const spinFactor = 0.72 + (Number(cueStats.spin) || 0.6) * 0.55;
@@ -239,8 +263,10 @@
 
                 let speed = Math.hypot(ball.vx, ball.vy);
                 if (speed > 0) {
-                    // Yuvarlanma sürtünmesi: hız düştükçe daha yumuşak yavaşlar.
-                    const decel = 22 + speed * 0.045;
+                    // Yuvarlanma sürtünmesi: kumaş topu hem sabit oranda
+                    // hem de hızla orantılı yavaşlatır; sert vuruş bu
+                    // yüzden masada sonsuza kadar pinpon gibi dönmez.
+                    const decel = CONST.FRICTION_BASE + speed * CONST.FRICTION_SPEED;
                     const nextSpeed = Math.max(0, speed - decel * dt);
                     const scale = nextSpeed / speed;
                     ball.vx *= scale;
@@ -265,6 +291,8 @@
                     }
                 }
 
+                ball._px = ball.x;
+                ball._py = ball.y;
                 ball.x += ball.vx * dt;
                 ball.y += ball.vy * dt;
             }
@@ -312,11 +340,43 @@
 
         _checkPocket(ball) {
             if (!this.pocketsEnabled || ball.pocketed) return;
+            const x0 = ball._px === undefined ? ball.x : ball._px;
+            const y0 = ball._py === undefined ? ball.y : ball._py;
             for (let i = 0; i < CONST.POCKETS.length; i += 1) {
                 const pocket = CONST.POCKETS[i];
-                const dx = ball.x - pocket.x;
-                const dy = ball.y - pocket.y;
-                if (dx * dx + dy * dy <= CONST.POCKET_R * CONST.POCKET_R) {
+                const mouth = pocket.corner ? CONST.POCKET_MOUTH_CORNER : CONST.POCKET_MOUTH_SIDE;
+
+                // 1) Süpürme (hareket parçası) ile cep testi: sert vuruşta
+                // top bir adımda cep merkezinin üstünden atlayıp geçse bile
+                // yörüngenin cepten geçtiği yakalanır.
+                const segDx = ball.x - x0;
+                const segDy = ball.y - y0;
+                const segLen2 = segDx * segDx + segDy * segDy;
+                let t = 0;
+                if (segLen2 > 0) {
+                    t = ((pocket.x - x0) * segDx + (pocket.y - y0) * segDy) / segLen2;
+                    t = Math.max(0, Math.min(1, t));
+                }
+                const nearX = x0 + segDx * t - pocket.x;
+                const nearY = y0 + segDy * t - pocket.y;
+                let captured = nearX * nearX + nearY * nearY <= CONST.POCKET_R * CONST.POCKET_R;
+
+                // 2) Cep ağzı testi: bant cep ağızlarında kesintilidir. Top
+                // bant çizgisine ağız genişliği içinde giriyorsa (banttan
+                // sekmesi gereken yer burası değildir) deliğe düşer.
+                if (!captured) {
+                    if (pocket.y === 0 && ball.y <= CONST.R && Math.abs(ball.x - pocket.x) <= mouth) {
+                        captured = true;
+                    } else if (pocket.y === CONST.H && ball.y >= CONST.H - CONST.R && Math.abs(ball.x - pocket.x) <= mouth) {
+                        captured = true;
+                    } else if (pocket.x === 0 && ball.x <= CONST.R && Math.abs(ball.y - pocket.y) <= mouth) {
+                        captured = true;
+                    } else if (pocket.x === CONST.W && ball.x >= CONST.W - CONST.R && Math.abs(ball.y - pocket.y) <= mouth) {
+                        captured = true;
+                    }
+                }
+
+                if (captured) {
                     ball.pocketed = true;
                     ball.vx = 0;
                     ball.vy = 0;
@@ -335,22 +395,33 @@
             let hitY = false;
             let intensity = 0;
 
+            // Bant çarpışması: dik hız hıza bağlı katsayı ile tersine
+            // döner, paralel hız bant sürtünmesiyle zayıflar. Böylece
+            // sert vuruş her bantta belirgin enerji kaybeder ve top
+            // pinpon gibi dönmeye devam edip kendiliğinden sayı yapmaz.
+            const restitution = (impact) => Math.max(
+                CONST.CUSHION_MIN_BOUNCE,
+                Math.min(CONST.CUSHION_BOUNCE, CONST.CUSHION_BOUNCE - impact * CONST.CUSHION_SPEED_LOSS)
+            );
+
             if (ball.x < CONST.R) {
                 ball.x = CONST.R;
                 if (ball.vx < 0) {
-                    intensity = Math.abs(ball.vx);
-                    ball.vx = -ball.vx * CONST.CUSHION_BOUNCE;
-                    ball.vy += ball.spinX * Math.abs(ball.vx) * 0.18;
-                    ball.vx *= 0.985;
+                    const impact = Math.abs(ball.vx);
+                    intensity = impact;
+                    ball.vx = impact * restitution(impact);
+                    ball.vy *= CONST.CUSHION_TANGENTIAL;
+                    ball.vy += ball.spinX * impact * 0.15;
                     hitX = true;
                 }
             } else if (ball.x > CONST.W - CONST.R) {
                 ball.x = CONST.W - CONST.R;
                 if (ball.vx > 0) {
-                    intensity = Math.abs(ball.vx);
-                    ball.vx = -ball.vx * CONST.CUSHION_BOUNCE;
-                    ball.vy -= ball.spinX * Math.abs(ball.vx) * 0.18;
-                    ball.vx *= 0.985;
+                    const impact = Math.abs(ball.vx);
+                    intensity = impact;
+                    ball.vx = -impact * restitution(impact);
+                    ball.vy *= CONST.CUSHION_TANGENTIAL;
+                    ball.vy -= ball.spinX * impact * 0.15;
                     hitX = true;
                 }
             }
@@ -358,19 +429,21 @@
             if (ball.y < CONST.R) {
                 ball.y = CONST.R;
                 if (ball.vy < 0) {
-                    intensity = Math.max(intensity, Math.abs(ball.vy));
-                    ball.vy = -ball.vy * CONST.CUSHION_BOUNCE;
-                    ball.vx += ball.spinX * Math.abs(ball.vy) * 0.18;
-                    ball.vy *= 0.985;
+                    const impact = Math.abs(ball.vy);
+                    intensity = Math.max(intensity, impact);
+                    ball.vy = impact * restitution(impact);
+                    ball.vx *= CONST.CUSHION_TANGENTIAL;
+                    ball.vx += ball.spinX * impact * 0.15;
                     hitY = true;
                 }
             } else if (ball.y > CONST.H - CONST.R) {
                 ball.y = CONST.H - CONST.R;
                 if (ball.vy > 0) {
-                    intensity = Math.max(intensity, Math.abs(ball.vy));
-                    ball.vy = -ball.vy * CONST.CUSHION_BOUNCE;
-                    ball.vx -= ball.spinX * Math.abs(ball.vy) * 0.18;
-                    ball.vy *= 0.985;
+                    const impact = Math.abs(ball.vy);
+                    intensity = Math.max(intensity, impact);
+                    ball.vy = -impact * restitution(impact);
+                    ball.vx *= CONST.CUSHION_TANGENTIAL;
+                    ball.vx -= ball.spinX * impact * 0.15;
                     hitY = true;
                 }
             }

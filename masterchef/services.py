@@ -21,6 +21,7 @@ from .models import (
     DEFAULT_TOTAL_ROUNDS,
     DURATION_CHOICES,
     MAX_PLAYERS,
+    MIN_PLAYERS,
     ROOM_TTL_HOURS,
     TOTAL_ROUND_CHOICES,
     TRUE_COUNT,
@@ -43,7 +44,16 @@ from .utils import (
 logger = logging.getLogger(__name__)
 
 MAX_SELECTIONS = TRUE_COUNT
-LABELS = ('A', 'B')
+# Seat labels by join order: first player is "A", second "B", and so on.
+LABELS = tuple(chr(ord('A') + index) for index in range(26))
+
+
+def _labels_for(players) -> list[str]:
+    return [LABELS[index] for index in range(len(players))]
+
+
+def _initial_match_scores(room) -> dict:
+    return {label: 0 for label in _labels_for(list(room.players.all()))}
 GENERATION_STALE_SECONDS = 120
 JUDGING_STALE_SECONDS = 120
 # Result screen is shown this long before the next dish starts by itself.
@@ -357,10 +367,12 @@ def start_game(room_code, player_id):
             raise ApiError('Oyun şu anda başlatılamaz.', 409, 'invalid_status')
 
         players = list(room.players.all())
-        if len(players) < MAX_PLAYERS:
-            raise ApiError('İki oyuncu da odada olmalı.', 409, 'not_enough_players')
+        if len(players) < MIN_PLAYERS:
+            raise ApiError('En az iki oyuncu gerekli.', 409, 'not_enough_players')
+        if len(players) > MAX_PLAYERS:
+            raise ApiError('Oda dolu.', 409, 'room_full')
         if not all(p.connected for p in players):
-            raise ApiError('İki oyuncunun da bağlantısı açık olmalı.', 409, 'player_disconnected')
+            raise ApiError('Bütün oyuncuların bağlantısı açık olmalı.', 409, 'player_disconnected')
 
         room.status = 'GENERATING'
         room.round_number = 1
@@ -446,7 +458,7 @@ def apply_match(room_code, rounds):
         menu = _normalise_batch(rounds, room.total_rounds, room.cuisine)
         room.prepared_rounds = menu
         room.round_number = 1
-        room.match_scores = {'A': 0, 'B': 0}
+        room.match_scores = _initial_match_scores(room)
         _start_round(room, menu[0])
         return room
 
@@ -475,7 +487,7 @@ def apply_round(room_code, round_data: dict):
             return room
         room.prepared_rounds = [round_data]
         room.round_number = 1
-        room.match_scores = {'A': 0, 'B': 0}
+        room.match_scores = _initial_match_scores(room)
         _start_round(room, round_data)
         return room
 
@@ -577,7 +589,7 @@ def auto_advance(room_code):
         if room.round_number >= room.total_rounds:
             return None
         players = list(room.players.all())
-        if len(players) < MAX_PLAYERS or not all(p.connected for p in players):
+        if len(players) < MIN_PLAYERS or not all(p.connected for p in players):
             return None
         return _advance_round_locked(room)
 
@@ -592,8 +604,8 @@ def rematch(room_code, player_id):
             raise ApiError('Yeni eli yalnızca oda sahibi başlatabilir.', 403, 'not_host')
         if room.status != 'FINISHED':
             raise ApiError('Yeni el için önce elin bitmesi gerekir.', 409, 'round_running')
-        if room.players.count() < MAX_PLAYERS:
-            raise ApiError('Rakip odada değil.', 409, 'not_enough_players')
+        if room.players.count() < MIN_PLAYERS:
+            raise ApiError('En az iki oyuncu gerekli.', 409, 'not_enough_players')
         return _advance_round_locked(room)
 
 
@@ -658,12 +670,17 @@ def submit_selections(room_code, player_id):
         return room, player
 
 
-def both_submitted(room_code) -> bool:
+def all_submitted(room_code) -> bool:
     room = ChefRoom.objects.filter(room_code=normalize_room_code(room_code)).first()
     if not room:
         return False
     players = list(room.players.all())
-    return len(players) == MAX_PLAYERS and all(p.submitted for p in players)
+    return len(players) >= MIN_PLAYERS and all(p.submitted for p in players)
+
+
+# Backwards-compatible name (the WebSocket consumer and older tests use it).
+def both_submitted(room_code) -> bool:
+    return all_submitted(room_code)
 
 
 # ---------------------------------------------------------------------------
@@ -707,15 +724,16 @@ def finish_round(room_code, already_claimed=False):
                 else None
             )
 
-    players = list(room.players.all()[:2])
-    if len(players) < 2:
+    players = list(room.players.all())
+    if len(players) < MIN_PLAYERS:
         with transaction.atomic():
             room = _lock_room(room_code)
             room.status = 'ABANDONED'
             room.save(update_fields=['status', 'updated_at'])
         return room, None
 
-    scored = {label: _player_score(room, player) for label, player in zip(LABELS, players)}
+    labels = _labels_for(players)
+    scored = {label: _player_score(room, player) for label, player in zip(labels, players)}
     deterministic = decide({
         label: {
             'correct_count': scored[label]['correct_count'],
@@ -723,7 +741,7 @@ def finish_round(room_code, already_claimed=False):
             'submitted_ms': scored[label]['submitted_ms'],
             'score': scored[label]['score'],
         }
-        for label in LABELS
+        for label in labels
     })
 
     judge = None
@@ -740,7 +758,7 @@ def finish_round(room_code, already_claimed=False):
                         'name': scored[label]['name'],
                         'selected': scored[label]['selected'],
                     }
-                    for label in LABELS
+                    for label in labels
                 },
             )
         except Exception as exc:  # pragma: no cover - defensive
@@ -749,29 +767,30 @@ def finish_round(room_code, already_claimed=False):
     winner = deterministic['winner']
     reason = deterministic['reason']
     # Reasons start with the seat label ("A ..."); show the player's name.
-    if winner in LABELS and reason.startswith(winner + ' '):
+    if winner in labels and reason.startswith(winner + ' '):
         reason = scored[winner]['name'] + reason[len(winner):]
     judged_by = 'rules'
     scores = {
-        label: scored[label]['score'] for label in LABELS
+        label: scored[label]['score'] for label in labels
     }
     if judge:
         judged_by = 'nvidia'
         reason = judge.get('reason') or reason
         judge_winner = judge.get('winner')
-        if judge_winner in LABELS + ('TIE',):
+        if judge_winner in (*labels, 'TIE'):
             winner = judge_winner
 
     total_rounds = max(1, int(room.total_rounds or 1))
     round_number = max(1, int(room.round_number or 1))
-    match_scores = {label: int((room.match_scores or {}).get(label, 0)) for label in LABELS}
-    if winner in LABELS:
+    match_scores = {label: int((room.match_scores or {}).get(label, 0)) for label in labels}
+    if winner in labels:
         match_scores[winner] += 1
     match_over = round_number >= total_rounds
     match_winner = 'TIE'
+    leaders = []
     if match_over:
         best = max(match_scores.values())
-        leaders = [label for label in LABELS if match_scores[label] == best]
+        leaders = [label for label in labels if match_scores[label] == best]
         match_winner = leaders[0] if len(leaders) == 1 else 'TIE'
 
     result = {
@@ -782,6 +801,7 @@ def finish_round(room_code, already_claimed=False):
         'total_rounds': total_rounds,
         'match_over': match_over,
         'match_winner': match_winner,
+        'match_leaders': leaders,
         'match_scores': match_scores,
         'scores': scores,
         'players': {
@@ -796,7 +816,7 @@ def finish_round(room_code, already_claimed=False):
                 'score': scored[label]['score'],
                 'submitted': scored[label]['submitted'],
             }
-            for label in LABELS
+            for label in labels
         },
         'true_ingredients': [
             str((item or {}).get('name') or '')
@@ -807,8 +827,8 @@ def finish_round(room_code, already_claimed=False):
     }
 
     winner_player = None
-    if winner in LABELS:
-        winner_player = players[LABELS.index(winner)]
+    if winner in labels:
+        winner_player = players[labels.index(winner)]
 
     with transaction.atomic():
         room = _lock_room(room_code)
@@ -820,7 +840,7 @@ def finish_round(room_code, already_claimed=False):
         room.match_scores = match_scores
         room.finished_at = _now()
         room.save()
-        for label, player in zip(LABELS, players):
+        for label, player in zip(labels, players):
             ChefPlayer.objects.filter(pk=player.pk).update(
                 score=scored[label]['score'],
                 correct_count=scored[label]['correct_count'],
@@ -870,11 +890,12 @@ def state_for(room_code: str, token: str) -> dict | None:
     if not player:
         return None
 
-    players = list(room.players.all()[:2])
-    label_by_id = {str(p.pk): LABELS[i] for i, p in enumerate(players) if i < 2}
+    players = list(room.players.all())
+    labels = _labels_for(players)
+    label_by_id = {str(p.pk): labels[i] for i, p in enumerate(players)}
     show_options = room.status in ('IN_PROGRESS', 'JUDGING', 'FINISHED')
     show_result = room.status == 'FINISHED'
-    players_ready = len(players) == MAX_PLAYERS and all(p.connected for p in players)
+    players_ready = len(players) >= MIN_PLAYERS and all(p.connected for p in players)
     total_rounds = max(1, int(room.total_rounds or 1))
     round_number = int(room.round_number or 0)
     auto_advance_at = None
@@ -902,8 +923,10 @@ def state_for(room_code: str, token: str) -> dict | None:
         'is_final_round': (room.round_number or 0) >= (room.total_rounds or 1),
         'match_scores': {
             label: int((room.match_scores or {}).get(label, 0))
-            for label in LABELS
+            for label in labels
         },
+        'min_players': MIN_PLAYERS,
+        'max_players': MAX_PLAYERS,
         'max_selections': MAX_SELECTIONS,
         'round_number': room.round_number,
         'host_id': str(room.host_id) if room.host_id else '',
@@ -951,13 +974,13 @@ def state_for(room_code: str, token: str) -> dict | None:
         'can_start': (
             str(player.pk) == str(room.host_id or '')
             and room.status == 'WAITING'
-            and len(players) == MAX_PLAYERS
+            and len(players) >= MIN_PLAYERS
             and all(p.connected for p in players)
         ),
         'can_rematch': (
             str(player.pk) == str(room.host_id or '')
             and room.status == 'FINISHED'
-            and len(players) == MAX_PLAYERS
+            and len(players) >= MIN_PLAYERS
         ),
     }
     return state

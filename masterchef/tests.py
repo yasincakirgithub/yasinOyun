@@ -202,6 +202,82 @@ class MasterChefRoomFlowTests(TestCase):
         self.assertIsNone(services.auto_advance(self.room.room_code))
 
 
+@override_settings(NVIDIA_API_KEY='')
+class MasterChefMultiplayerTests(TestCase):
+    def _room_with_players(self, names):
+        room, host, host_token = services.create_room(names[0], 60)
+        members = [(host, host_token)]
+        for name in names[1:]:
+            room, player, token, _ = services.join_room(room.room_code, name)
+            members.append((player, token))
+        for player, _ in members:
+            services.mark_connected(player.pk, True)
+        return room, members
+
+    def test_start_needs_at_least_two_players(self):
+        room, host, token = services.create_room('Tek', 60)
+        services.mark_connected(host.pk, True)
+        state = services.state_for(room.room_code, token)
+        self.assertFalse(state['can_start'])
+        with self.assertRaises(ApiError) as caught:
+            services.start_game(room.room_code, host.pk)
+        self.assertEqual(caught.exception.code, 'not_enough_players')
+
+    def test_four_player_round(self):
+        room, members = self._room_with_players(['Ada', 'Mert', 'Zeynep', 'Can'])
+        host, host_token = members[0]
+        state = services.state_for(room.room_code, host_token)
+        self.assertEqual([p['label'] for p in state['players']], ['A', 'B', 'C', 'D'])
+        self.assertEqual(state['min_players'], 2)
+        self.assertEqual(state['max_players'], 10)
+        self.assertTrue(state['can_start'])
+
+        services.start_game(room.room_code, host.pk)
+        round_data = fallback_round()
+        services.apply_round(room.room_code, round_data)
+        room = ChefRoom.objects.get(pk=room.pk)
+        self.assertEqual(room.match_scores, {'A': 0, 'B': 0, 'C': 0, 'D': 0})
+
+        true_ids = [o['id'] for o in room.options if o.get('is_true')]
+        decoy_ids = [o['id'] for o in room.options if not o.get('is_true')]
+
+        def pick(player, option_ids):
+            for option_id in option_ids:
+                services.toggle_selection(room.room_code, player.pk, option_id)
+            services.submit_selections(room.room_code, player.pk)
+
+        pick(members[0][0], true_ids)                       # Ada: all correct
+        pick(members[1][0], true_ids[:3] + decoy_ids[:3])   # Mert: half
+        pick(members[2][0], decoy_ids)                      # Zeynep: all decoys
+        # Can has not submitted yet: the round must stay open.
+        self.assertFalse(services.all_submitted(room.room_code))
+        self.assertFalse(services.both_submitted(room.room_code))
+        services.submit_selections(room.room_code, members[3][0].pk)
+        self.assertTrue(services.all_submitted(room.room_code))
+
+        finished, result = services.finish_round(room.room_code)
+        self.assertEqual(finished.status, 'FINISHED')
+        self.assertEqual(result['winner'], 'A')
+        self.assertEqual(list(result['players'].keys()), ['A', 'B', 'C', 'D'])
+        self.assertEqual(result['players']['A']['score'], 100)
+        self.assertEqual(result['players']['B']['correct_count'], 3)
+        self.assertEqual(result['players']['C']['score'], 0)
+        self.assertEqual(result['players']['D']['correct_count'], 0)
+        self.assertEqual(
+            result['match_scores'], {'A': 1, 'B': 0, 'C': 0, 'D': 0}
+        )
+        self.assertEqual(finished.winner_id, members[0][0].pk)
+
+    def test_room_full_at_ten_players(self):
+        room, host, _ = services.create_room('P1', 60)
+        for index in range(2, 11):
+            services.join_room(room.room_code, f'P{index}')
+        self.assertEqual(room.players.count(), 10)
+        with self.assertRaises(ApiError) as caught:
+            services.join_room(room.room_code, 'P11')
+        self.assertEqual(caught.exception.code, 'room_full')
+
+
 class DurationSettingsTests(TestCase):
     @override_settings(NVIDIA_API_KEY='', MASTERCHEF_DEFAULT_DURATION=120)
     def test_default_duration_comes_from_settings(self):

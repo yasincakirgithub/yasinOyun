@@ -4,6 +4,8 @@
     var body = document.body;
     var roomCode = (body.dataset.roomCode || '').toUpperCase();
     var roomExists = body.dataset.roomExists === '1';
+    var MIN_PLAYERS = parseInt(body.dataset.minPlayers, 10) || 2;
+    var MAX_PLAYERS = parseInt(body.dataset.maxPlayers, 10) || 10;
 
     var NAME_KEY = 'masterchef:name';
     var TOKEN_KEY = 'masterchef:session:' + roomCode;
@@ -46,9 +48,7 @@
         lobbyCount: $('lobby-count'),
         lobbyHint: $('lobby-hint'),
         lobbyError: $('lobby-error'),
-        slotName: [$('slot-name-0'), $('slot-name-1')],
-        slotMeta: [$('slot-meta-0'), $('slot-meta-1')],
-        slotCards: document.querySelectorAll('.chef-slot'),
+        slots: $('chef-slots'),
         duration: $('duration-select'),
         totalRounds: $('total-rounds-select'),
         cuisine: $('cuisine-select'),
@@ -75,10 +75,7 @@
         resultEyebrow: $('result-eyebrow'),
         resultTitle: $('result-title'),
         resultReason: $('result-reason'),
-        resultName: { A: $('result-name-A'), B: $('result-name-B') },
-        resultScore: { A: $('result-score-A'), B: $('result-score-B') },
-        resultCounts: { A: $('result-counts-A'), B: $('result-counts-B') },
-        resultPicks: { A: $('result-picks-A'), B: $('result-picks-B') },
+        resultGrid: $('result-grid'),
         trueIngredients: $('true-ingredients'),
         rematchBtn: $('rematch-btn'),
         rematchNote: $('rematch-note'),
@@ -370,6 +367,8 @@
         if (next.max_selections) {
             MAX_SELECTIONS = next.max_selections;
         }
+        if (next.min_players) MIN_PLAYERS = next.min_players;
+        if (next.max_players) MAX_PLAYERS = next.max_players;
 
         var status = next.status;
         var previousStatus = lastStatus;
@@ -412,41 +411,54 @@
         lastStatus = status;
     }
 
+    function makeSlotCard(index, nameText, metaText, classes) {
+        var card = document.createElement('article');
+        card.className = 'chef-slot' + (classes ? ' ' + classes : '');
+        var idx = document.createElement('span');
+        idx.className = 'chef-slot-index';
+        idx.textContent = String(index + 1);
+        var title = document.createElement('h3');
+        title.textContent = nameText;
+        var meta = document.createElement('p');
+        meta.className = 'chef-muted';
+        meta.textContent = metaText;
+        card.appendChild(idx);
+        card.appendChild(title);
+        card.appendChild(meta);
+        return card;
+    }
+
     function renderLobby() {
         var players = state.players || [];
         var you = state.you || {};
 
-        players.forEach(function (player, index) {
-            var card = el.slotCards[index];
-            var name = el.slotName[index];
-            var meta = el.slotMeta[index];
-            if (!card || !name || !meta) return;
-            var isYou = player.id === you.id;
-            card.classList.toggle('is-you', isYou);
-            card.classList.toggle('is-empty', false);
-            name.textContent = player.name + (isYou ? ' (sen)' : '');
-            var bits = [];
-            if (player.is_host) bits.push('Oda sahibi');
-            bits.push(player.connected ? 'Bağlı' : 'Bağlantı yok');
-            meta.textContent = bits.join(' · ');
-            meta.style.color = player.connected ? '' : 'var(--chef-red)';
-        });
-
-        for (var i = players.length; i < 2; i += 1) {
-            var emptyCard = el.slotCards[i];
-            if (emptyCard) {
-                emptyCard.classList.remove('is-you');
-                emptyCard.classList.add('is-empty');
-            }
-            if (el.slotName[i]) el.slotName[i].textContent = 'Bekleniyor…';
-            if (el.slotMeta[i]) {
-                el.slotMeta[i].textContent = 'Oyuncu bekleniyor';
-                el.slotMeta[i].style.color = '';
+        if (el.slots) {
+            el.slots.textContent = '';
+            players.forEach(function (player, index) {
+                var isYou = player.id === you.id;
+                var bits = [];
+                if (player.is_host) bits.push('Oda sahibi');
+                bits.push(player.connected ? 'Bağlı' : 'Bağlantı yok');
+                var card = makeSlotCard(
+                    index,
+                    player.name + (isYou ? ' (sen)' : ''),
+                    bits.join(' · '),
+                    isYou ? 'is-you' : ''
+                );
+                if (!player.connected) {
+                    card.querySelector('.chef-muted').style.color = 'var(--chef-red)';
+                }
+                el.slots.appendChild(card);
+            });
+            // Show empty seats only until the minimum player count is met.
+            for (var i = players.length; i < MIN_PLAYERS; i += 1) {
+                el.slots.appendChild(
+                    makeSlotCard(i, 'Bekleniyor…', 'Oyuncu bekleniyor', 'is-empty'));
             }
         }
 
         if (el.lobbyCount) {
-            el.lobbyCount.textContent = players.length + '/2 oyuncu';
+            el.lobbyCount.textContent = players.length + '/' + MAX_PLAYERS + ' oyuncu';
         }
 
         if (el.duration) {
@@ -462,7 +474,7 @@
             el.cuisine.disabled = !you.is_host;
         }
 
-        var needPlayers = players.length < 2;
+        var needPlayers = players.length < MIN_PLAYERS;
         var offline = players.some(function (player) { return !player.connected; });
 
         if (el.startBtn) {
@@ -476,16 +488,16 @@
         if (el.lobbyHint) {
             if (needPlayers) {
                 el.lobbyHint.textContent =
-                    'Oda kodunu paylaş; ikinci oyuncu katılınca oyun başlayabilir.';
+                    'Oda kodunu paylaş; en az iki oyuncu katılınca oyun başlayabilir.';
             } else if (offline) {
                 el.lobbyHint.textContent =
-                    'İki oyuncunun da bağlantısı açık olmalı. Bağlantının gelmesini bekle.';
+                    'Bütün oyuncuların bağlantısı açık olmalı. Bağlantıların gelmesini bekle.';
             } else if (!you.is_host) {
                 el.lobbyHint.textContent =
                     'Hazırsan bekle; oda sahibi yemeği hazırlayıp eli başlatacak.';
             } else {
                 el.lobbyHint.textContent =
-                    'Süreyi seç ve yemeği hazırla. İki oyuncu da bağlı.';
+                    'Süreyi seç ve yemeği hazırla. Oyuncular bağlı; başlatabilirsin.';
             }
         }
 
@@ -620,21 +632,32 @@
         }
 
         if (el.opponent) {
-            var other = (state.players || []).filter(function (player) {
+            var others = (state.players || []).filter(function (player) {
                 return player.id !== you.id;
-            })[0];
-            el.opponent.classList.remove('connected', 'disconnected');
-            if (!other) {
+            });
+            el.opponent.classList.remove('connected', 'disconnected', 'waiting');
+            if (!others.length) {
                 el.opponent.textContent = 'Rakip bekleniyor';
                 el.opponent.classList.add('waiting');
             } else {
-                el.opponent.classList.add(other.connected ? 'connected' : 'disconnected');
-                if (!other.connected) {
-                    el.opponent.textContent = 'Rakip bağlantısı koptu';
-                } else if (other.submitted) {
-                    el.opponent.textContent = 'Rakip seçimlerini gönderdi ✓';
+                var submittedCount = others.filter(function (p) { return p.submitted; }).length;
+                var offlineNames = others.filter(function (p) { return !p.connected; })
+                    .map(function (p) { return p.name; });
+                var waitingNames = others.filter(function (p) { return !p.submitted; })
+                    .map(function (p) { return p.name; });
+                el.opponent.classList.add(offlineNames.length ? 'disconnected' : 'connected');
+                if (offlineNames.length) {
+                    el.opponent.textContent =
+                        'Bağlantısı kopan: ' + offlineNames.join(', ');
+                } else if (submittedCount === others.length) {
+                    el.opponent.textContent = 'Rakipler seçimlerini gönderdi ✓';
+                } else if (others.length === 1) {
+                    el.opponent.textContent =
+                        'Rakip: ' + others[0].selection_count + ' seçim';
                 } else {
-                    el.opponent.textContent = 'Rakip: ' + other.selection_count + ' seçim';
+                    el.opponent.textContent =
+                        submittedCount + '/' + others.length + ' rakip gönderdi' +
+                        (waitingNames.length ? ' · beklenen: ' + waitingNames.join(', ') : '');
                 }
             }
         }
@@ -707,7 +730,7 @@
         }
         if (state.auto_advance_ready === false) {
             el.rematchNote.textContent =
-                'Rakip yeniden bağlanınca yeni el otomatik başlayacak.';
+                'Oyuncular yeniden bağlanınca yeni el otomatik başlayacak.';
             return;
         }
         var remaining = Math.max(
@@ -731,7 +754,7 @@
         var roundNumber = result.round_number || 1;
         var totalRounds = result.total_rounds || 1;
         var matchWinner = result.match_winner || 'TIE';
-        var matchScores = result.match_scores || { A: 0, B: 0 };
+        var matchScores = result.match_scores || {};
 
         if (el.resultBanner) {
             el.resultBanner.classList.remove('is-win', 'is-lose', 'is-tie');
@@ -751,12 +774,12 @@
                 } else {
                     el.resultTitle.textContent = matchWinner === you.label
                         ? 'Maç kazandın!'
-                        : 'Maç rakibin olundu';
+                        : 'Maç başka oyuncuya gitti';
                 }
             } else {
                 el.resultTitle.textContent = winner === 'TIE'
                     ? 'Bu el berabere!'
-                    : (winner === you.label ? 'Bu el kazandın!' : 'Bu el rakibin oldu');
+                    : (winner === you.label ? 'Bu el kazandın!' : 'Bu el başka oyuncunun oldu');
             }
         }
 
@@ -766,47 +789,75 @@
                 reason += (reason ? ' ' : '') + '(AI hakem)';
             }
             if (matchOver) {
-                reason += ' — Skor: ' + matchScores.A + ' – ' + matchScores.B;
+                var scoreParts = Object.keys(result.players || {}).map(function (label) {
+                    var pdata = (result.players || {})[label] || {};
+                    return (pdata.name || ('Oyuncu ' + label)) + ': ' +
+                        (matchScores[label] || 0);
+                });
+                reason += ' — Skor (el sayısı): ' + scoreParts.join(' · ');
             }
             el.resultReason.textContent = reason;
         }
 
-        ['A', 'B'].forEach(function (label) {
-            var data = (result.players || {})[label] || {};
-            var card = document.querySelector('.chef-result-card[data-label="' + label + '"]');
-            if (card) {
-                card.classList.toggle('is-winner', winner === label);
-                card.classList.toggle('is-you', you.label === label);
+        if (el.resultGrid) {
+            el.resultGrid.textContent = '';
+            var labels = Object.keys(result.players || {});
+            if (!labels.length && (state.players || []).length) {
+                labels = state.players.map(function (p) { return p.label; })
+                    .filter(function (label) { return label; });
             }
-            if (el.resultName[label]) {
-                el.resultName[label].textContent =
+            labels.forEach(function (label) {
+                var data = (result.players || {})[label] || {};
+                var card = document.createElement('article');
+                card.className = 'chef-result-card' +
+                    (winner === label ? ' is-winner' : '') +
+                    (you.label === label ? ' is-you' : '');
+                card.setAttribute('data-label', label);
+
+                var heading = document.createElement('h3');
+                heading.textContent =
                     (data.name || ('Oyuncu ' + label)) +
                     (you.label === label ? ' (sen)' : '');
-            }
-            if (el.resultScore[label]) {
-                el.resultScore[label].textContent = String(
+                var badge = document.createElement('small');
+                badge.textContent = 'Maç: ' + (matchScores[label] || 0);
+                heading.appendChild(badge);
+                card.appendChild(heading);
+
+                var scoreLine = document.createElement('p');
+                scoreLine.className = 'chef-result-score';
+                var scoreValue = document.createElement('span');
+                scoreValue.textContent = String(
                     (result.scores && result.scores[label] != null)
                         ? result.scores[label]
                         : (data.score || 0)
                 );
-            }
-            if (el.resultCounts[label]) {
-                el.resultCounts[label].textContent =
+                var scoreUnit = document.createElement('small');
+                scoreUnit.textContent = 'puan';
+                scoreLine.appendChild(scoreValue);
+                scoreLine.appendChild(scoreUnit);
+                card.appendChild(scoreLine);
+
+                var counts = document.createElement('p');
+                counts.className = 'chef-muted';
+                counts.textContent =
                     (data.correct_count || 0) + ' doğru · ' +
                     (data.wrong_count || 0) + ' yanlış · ' +
                     (data.missed_count || 0) + ' kaçırılan';
-            }
-            if (el.resultPicks[label]) {
-                var list = el.resultPicks[label];
-                list.textContent = '';
+                card.appendChild(counts);
+
+                var picks = document.createElement('div');
+                picks.className = 'chef-pick-list';
                 (data.correct || []).forEach(function (name) {
-                    list.appendChild(chip(name, 'correct'));
+                    picks.appendChild(chip(name, 'correct'));
                 });
                 (data.wrong || []).forEach(function (name) {
-                    list.appendChild(chip(name, 'wrong'));
+                    picks.appendChild(chip(name, 'wrong'));
                 });
-            }
-        });
+                card.appendChild(picks);
+
+                el.resultGrid.appendChild(card);
+            });
+        }
 
         if (el.trueIngredients) {
             el.trueIngredients.textContent = '';
@@ -943,7 +994,7 @@
             if (send({ type: 'submit' })) {
                 you.submitted = true;
                 syncRoundControls();
-                toast('Seçimler gönderildi. Rakip bekleniyor…');
+                toast('Seçimler gönderildi. Diğer oyuncular bekleniyor…');
             } else {
                 el.submitBtn.disabled = false;
             }

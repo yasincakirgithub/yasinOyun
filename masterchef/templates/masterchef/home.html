@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Master Chef — Yapay Zekâ Malzeme Yarışı</title>
-    <meta name="description" content="Yapay zekâ bir yemek seçer; iki oyuncu gerçek malzemeleri tuzaklardan ayırmaya çalışır. 2 kişilik canlı Master Chef oyunu.">
+    <meta name="description" content="Yapay zekâ bir yemek seçer; oyuncular gerçek malzemeleri tuzaklardan ayırmaya çalışır. {{ min_players }}-{{ max_players }} kişilik canlı Master Chef oyunu.">
     <meta name="theme-color" content="#04101F">
     <link rel="icon" type="image/png" href="{% static_v 'core/img/favicon.png' %}">
     <link rel="stylesheet" href="{% static_v 'core/css/home.css' %}">
@@ -33,7 +33,7 @@
         <div class="home-content">
             <div class="game-card">
                 <h2>Oda Kur</h2>
-                <p>Yeni bir mutfak aç, ayarları seç ve oda kodunu rakibinle paylaş.</p>
+                <p>Yeni bir mutfak aç, ayarları seç ve oda kodunu arkadaşlarınla paylaş.</p>
                 <div class="round-field">
                     <label for="duration-select">Tur süresi</label>
                     <select id="duration-select">
@@ -74,7 +74,7 @@
 
         <p id="home-error" class="home-error" role="alert" hidden></p>
         <p class="lobby-note">
-            2 oyuncu · {{ true_count }} gerçek malzeme · {{ decoy_count }} tuzak malzeme ·
+            {{ min_players }}-{{ max_players }} oyuncu · {{ true_count }} gerçek malzeme · {{ decoy_count }} tuzak malzeme ·
             El başına süre
         </p>
         <p class="lobby-note">

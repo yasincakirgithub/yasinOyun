@@ -13,6 +13,8 @@
 </head>
 <body class="game-shell-page chef-game-page"
       data-room-code="{{ room_code }}"
+      data-min-players="{{ min_players }}"
+      data-max-players="{{ max_players }}"
       data-room-exists="{{ room_exists|yesno:'1,0' }}">
     {% include 'core/_navbar.html' %}
     <div id="main" tabindex="-1" class="game-container chef-container">
@@ -55,26 +57,15 @@
             <div class="chef-lobby-head">
                 <div>
                     <span class="chef-eyebrow">Bekleme odası</span>
-                    <h2 id="lobby-title">İki kişi hazır olunca başla.</h2>
+                    <h2 id="lobby-title">En az iki oyuncu hazır olunca başla.</h2>
                     <p class="lobby-note" id="lobby-hint">
-                        Oda sahibi yemek üretimini başlatır; iki oyuncu da bağlı olmalı.
+                        Oda sahibi yemek üretimini başlatır; bütün oyuncular bağlı olmalı.
                     </p>
                 </div>
-                <span id="lobby-count" class="chef-pill">0/2 oyuncu</span>
+                <span id="lobby-count" class="chef-pill">0/{{ max_players }} oyuncu</span>
             </div>
 
-            <div class="chef-slots">
-                <article class="chef-slot" data-slot="0">
-                    <span class="chef-slot-index">1</span>
-                    <h3 id="slot-name-0">Bekleniyor…</h3>
-                    <p id="slot-meta-0" class="chef-muted">Oyuncu bekleniyor</p>
-                </article>
-                <article class="chef-slot" data-slot="1">
-                    <span class="chef-slot-index">2</span>
-                    <h3 id="slot-name-1">Bekleniyor…</h3>
-                    <p id="slot-meta-1" class="chef-muted">Oyuncu bekleniyor</p>
-                </article>
-            </div>
+            <div class="chef-slots" id="chef-slots"></div>
 
             <div class="chef-lobby-controls">
                 <div class="round-field chef-duration">
@@ -166,20 +157,7 @@
                 <p id="result-reason" class="chef-muted"></p>
             </div>
 
-            <div class="chef-result-grid">
-                <article class="chef-result-card" data-label="A">
-                    <h3 id="result-name-A">Oyuncu 1</h3>
-                    <p class="chef-result-score"><span id="result-score-A">0</span><small>puan</small></p>
-                    <p id="result-counts-A" class="chef-muted"></p>
-                    <div id="result-picks-A" class="chef-pick-list"></div>
-                </article>
-                <article class="chef-result-card" data-label="B">
-                    <h3 id="result-name-B">Oyuncu 2</h3>
-                    <p class="chef-result-score"><span id="result-score-B">0</span><small>puan</small></p>
-                    <p id="result-counts-B" class="chef-muted"></p>
-                    <div id="result-picks-B" class="chef-pick-list"></div>
-                </article>
-            </div>
+            <div class="chef-result-grid" id="result-grid"></div>
 
             <div class="chef-reveal">
                 <h3>Gerçek malzemeler</h3>

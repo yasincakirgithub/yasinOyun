@@ -500,13 +500,16 @@
     // ------------------------------------------------------------------
     function buildShotParams() {
         const cue = currentCue();
-        const maxSpeed = 500 + cue.power * 300;
-        const speed = maxSpeed * Math.max(0.06, power);
+        // Tam güçte bile top kontrolsüz pinpon gibi dönmesin: en güçlü
+        // isteka yaklaşık 463 birim/sn verir, fizik motoru da 480 ile
+        // sınırlar. Güçlü istekalar hâlâ belirgin biçimde daha sert vurur.
+        const maxSpeed = 270 + cue.power * 210;
+        const speed = maxSpeed * Math.max(0.09, power);
         const vx = Math.cos(angle) * speed;
         const vy = Math.sin(angle) * speed;
         const params = {
             angle,
-            power: Math.max(0.06, power),
+            power: Math.max(0.09, power),
             spinX,
             spinY,
             vx,
@@ -792,7 +795,7 @@
         shotPower = Math.max(0.22, Math.min(0.92, shotPower));
 
         const cue = currentCue();
-        const maxSpeed = 500 + cue.power * 300;
+        const maxSpeed = 270 + cue.power * 210;
         const speed = maxSpeed * shotPower;
         const params = {
             angle: shotAngle,
